@@ -7,15 +7,20 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #111216);
-      --sec-bg: var(--tg-theme-secondary-bg-color, #1b1d24);
-      --card-inner: rgba(255, 255, 255, 0.035);
-      --text: var(--tg-theme-text-color, #f4f4f6);
-      --hint: var(--tg-theme-hint-color, #9ca3af);
-      --btn: var(--tg-theme-button-color, #10b981);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(255, 255, 255, 0.09);
-      --border-focus: rgba(16, 185, 129, 0.65);
+      --bg: #fff5f8;
+      --sec-bg: #ffffff;
+      --card-inner: #fff9fb;
+      --text: #3d1f2c;
+      --hint: #96687c;
+      --accent: #ec6b9c;
+      --accent-2: #f9a8c5;
+      --accent-soft: #ffe6f0;
+      --lilac-soft: #f5ebff;
+      --lilac-text: #8354d6;
+      --peach-soft: #fff0e6;
+      --peach-text: #d6683b;
+      --border: #f6d5e3;
+      --border-focus: #ec6b9c;
     }
 
     * {
@@ -26,10 +31,11 @@
 
     body {
       margin: 0;
-      padding: 14px 14px 72px;
+      padding: 14px 14px 78px;
       background:
-        radial-gradient(circle at top right, rgba(16, 185, 129, 0.09), transparent 42%),
-        radial-gradient(circle at top left, rgba(59, 130, 246, 0.07), transparent 38%),
+        radial-gradient(circle at 90% 4%, rgba(249, 168, 197, 0.36), transparent 44%),
+        radial-gradient(circle at 8% 8%, rgba(233, 213, 255, 0.34), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(254, 215, 170, 0.22), transparent 50%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -39,46 +45,74 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
       padding: 4px 2px;
+    }
+
+    .app-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .app-title {
       font-size: 20px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      color: #481d30;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .app-user {
       font-size: 12px;
-      color: var(--hint);
-      background: var(--sec-bg);
+      font-weight: 700;
+      color: #b53d6c;
+      background: var(--accent-soft);
       border: 1px solid var(--border);
       padding: 5px 10px;
       border-radius: 999px;
-      max-width: 175px;
+      max-width: 145px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    .refresh-btn {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #b53d6c;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(236, 107, 156, 0.1);
+    }
+
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      gap: 5px;
       margin-bottom: 16px;
-      background: var(--sec-bg);
+      background: #ffeaf2;
       padding: 5px;
-      border-radius: 15px;
+      border-radius: 17px;
       border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(236, 107, 156, 0.08);
     }
 
     .tab {
       padding: 9px 4px;
       text-align: center;
-      border-radius: 11px;
-      color: var(--hint);
-      font-weight: 600;
+      border-radius: 12px;
+      color: #8c586e;
+      font-weight: 700;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -88,19 +122,17 @@
     }
 
     .tab.active {
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: linear-gradient(135deg, #f68fb6, #e45d91);
       color: #ffffff;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 4px 12px rgba(228, 93, 145, 0.3);
     }
 
     h2 {
       margin: 18px 0 10px;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: -0.01em;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      color: #481d30;
     }
 
     h2:first-child {
@@ -110,37 +142,37 @@
     .card {
       background: var(--sec-bg);
       padding: 15px;
-      border-radius: 18px;
+      border-radius: 22px;
       margin-bottom: 14px;
       border: 1px solid var(--border);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 8px 24px rgba(225, 125, 165, 0.11);
     }
 
     label {
       display: block;
       font-size: 11.5px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--hint);
       margin-bottom: 5px;
-      letter-spacing: 0.01em;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
+      padding: 10.5px 12px;
+      border-radius: 14px;
       border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.28);
+      background: #fff9fb;
       color: var(--text);
       font-size: 14.5px;
       margin-bottom: 11px;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
 
     input:focus, select:focus, textarea:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 0 3px rgba(236, 107, 156, 0.16);
+      background: #ffffff;
     }
 
     textarea {
@@ -164,13 +196,13 @@
       width: 100%;
       padding: 12.5px 14px;
       border: none;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: var(--btn-text);
+      border-radius: 15px;
+      background: linear-gradient(135deg, #f68fb6, #e45d91);
+      color: #ffffff;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+      box-shadow: 0 6px 16px rgba(228, 93, 145, 0.28);
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
@@ -179,26 +211,26 @@
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.55;
       box-shadow: none;
     }
 
     .add-row-btn {
-      background: var(--card-inner);
-      color: var(--text);
-      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: #fff3f8;
+      color: #be3e70;
+      border: 1.5px dashed #f4a9c6;
       box-shadow: none;
       margin-bottom: 10px;
-      padding: 10px;
+      padding: 10.5px;
       font-size: 13.5px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .draft-ex {
       background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px 12px;
+      border-radius: 16px;
+      padding: 12px;
       margin-bottom: 10px;
     }
 
@@ -207,48 +239,74 @@
       justify-content: space-between;
       align-items: center;
       font-size: 12.5px;
-      font-weight: 700;
-      color: #34d399;
+      font-weight: 800;
+      color: #d64e83;
       margin-bottom: 8px;
     }
 
     .remove-draft-btn {
-      background: rgba(239, 68, 68, 0.12);
-      color: #f87171;
+      background: #ffe3ec;
+      color: #d43b68;
       width: auto;
-      padding: 3px 8px;
-      font-size: 14px;
-      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 13px;
+      border-radius: 9px;
       box-shadow: none;
     }
 
     .workout-ex-card {
       background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 12px;
       margin-bottom: 10px;
     }
 
     .workout-ex-title {
-      font-weight: 700;
+      font-weight: 800;
       font-size: 15px;
       margin-bottom: 4px;
       line-height: 1.35;
+      color: #481d30;
     }
 
     .workout-ex-sub {
       font-size: 12px;
       color: var(--hint);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       line-height: 1.45;
+    }
+
+    .quick-fill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .mini-btn {
+      width: auto;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: #b53d6c;
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .mini-btn.plus {
+      background: var(--lilac-soft);
+      color: var(--lilac-text);
+      border-color: #e4d1ff;
     }
 
     .workout-ex-card input {
       margin-bottom: 8px;
       font-size: 14px;
       padding: 8.5px 10px;
-      border-radius: 10px;
+      border-radius: 12px;
     }
 
     .workout-ex-card .row > div input {
@@ -265,12 +323,13 @@
     .stat-box {
       background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 13px;
+      border-radius: 15px;
       padding: 11px 12px;
     }
 
     .stat-label {
       font-size: 11px;
+      font-weight: 600;
       color: var(--hint);
       margin-bottom: 4px;
     }
@@ -278,15 +337,16 @@
     .stat-value {
       font-size: 17px;
       font-weight: 800;
+      color: #481d30;
     }
 
-    .pos { color: #34d399; }
-    .neg { color: #f87171; }
+    .pos { color: #c93b74; }
+    .neg { color: #d43b68; }
 
     .bar-row {
       background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 10px 12px;
       margin-bottom: 8px;
     }
@@ -300,15 +360,15 @@
     }
 
     .bar-track {
-      height: 7px;
-      background: rgba(255, 255, 255, 0.08);
+      height: 8px;
+      background: #f9dfea;
       border-radius: 999px;
       overflow: hidden;
     }
 
     .bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, #10b981, #34d399);
+      background: linear-gradient(90deg, #f9a8c5, #e45d91);
       border-radius: 999px;
       transition: width 0.25s ease;
     }
@@ -338,30 +398,33 @@
       border-radius: 999px;
       background: var(--sec-bg);
       border: 1px solid var(--border);
-      color: var(--text);
+      color: #78475c;
       font-size: 12.5px;
+      font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     .chip.active {
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: linear-gradient(135deg, #f68fb6, #e45d91);
       border-color: transparent;
       color: #ffffff;
       font-weight: 700;
+      box-shadow: 0 3px 10px rgba(228, 93, 145, 0.24);
     }
 
     .item {
       background: var(--sec-bg);
       border: 1px solid var(--border);
       padding: 12px 14px;
-      border-radius: 14px;
+      border-radius: 16px;
       margin-bottom: 9px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      box-shadow: 0 4px 14px rgba(225, 125, 165, 0.07);
     }
 
     .item-title {
@@ -369,6 +432,7 @@
       font-size: 14.5px;
       margin-bottom: 4px;
       line-height: 1.35;
+      color: #481d30;
     }
 
     .item-meta {
@@ -379,44 +443,44 @@
 
     .badge {
       display: inline-block;
-      padding: 2px 7px;
-      border-radius: 7px;
+      padding: 2px 8px;
+      border-radius: 8px;
       font-size: 11px;
-      font-weight: 600;
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
+      font-weight: 700;
+      background: var(--peach-soft);
+      color: var(--peach-text);
       margin-left: 5px;
     }
 
     .badge-muscle {
       display: inline-block;
-      padding: 2px 7px;
-      border-radius: 7px;
+      padding: 2px 8px;
+      border-radius: 8px;
       font-size: 11px;
-      font-weight: 600;
-      background: rgba(59, 130, 246, 0.18);
-      color: #93c5fd;
+      font-weight: 700;
+      background: var(--lilac-soft);
+      color: var(--lilac-text);
       margin-left: 5px;
     }
 
     .weight-pill {
       display: inline-block;
       padding: 2px 8px;
-      border-radius: 8px;
-      font-weight: 700;
+      border-radius: 9px;
+      font-weight: 800;
       font-size: 12px;
-      background: rgba(16, 185, 129, 0.18);
-      color: #34d399;
+      background: var(--accent-soft);
+      color: #c2396f;
       margin-left: 4px;
     }
 
     .del-btn {
-      background: rgba(239, 68, 68, 0.12);
-      color: #f87171;
+      background: #ffe3ec;
+      color: #d43b68;
       width: auto;
       padding: 5px 9px;
-      font-size: 14px;
-      border-radius: 9px;
+      font-size: 13px;
+      border-radius: 10px;
       box-shadow: none;
       flex-shrink: 0;
     }
@@ -436,8 +500,13 @@
 <body>
 
   <div class="app-header">
-    <div class="app-title">Дневник тренера</div>
-    <div class="app-user" id="headerAuthor">Команда</div>
+    <div class="app-title-wrap">
+      <div class="app-title">Дневник тренера</div>
+    </div>
+    <div class="header-actions">
+      <div class="app-user" id="headerAuthor">Команда</div>
+      <button type="button" class="refresh-btn" onclick="loadAll()" title="Обновить">↻</button>
+    </div>
   </div>
 
   <div class="tabs">
@@ -549,6 +618,7 @@
     </div>
 
     <h2>Мои упражнения (<span id="libCount">0</span>)</h2>
+    <input type="text" id="libSearch" oninput="renderLibrary()" placeholder="Поиск по названию упражнения...">
     <div class="filter-bar" id="libMuscleFilters"></div>
     <div id="libList"></div>
   </div>
@@ -674,6 +744,8 @@
     const lib = getFullExerciseLibrary();
     document.getElementById('libCount').innerText = lib.length;
 
+    const searchQuery = (document.getElementById('libSearch')?.value || '').trim().toLowerCase();
+
     const muscles = ['Все', ...new Set(lib.map(x => x.muscle || 'Общее'))];
     if (!muscles.includes(selectedLibMuscle)) selectedLibMuscle = 'Все';
 
@@ -681,13 +753,16 @@
       `<div class="chip ${m === selectedLibMuscle ? 'active' : ''}" onclick="setLibMuscleFilter('${m}')">${m}</div>`
     ).join('');
 
-    const filtered = selectedLibMuscle === 'Все'
-      ? lib
-      : lib.filter(x => (x.muscle || 'Общее') === selectedLibMuscle);
+    const filtered = lib.filter(x => {
+      const m = x.muscle || 'Общее';
+      const matchMuscle = selectedLibMuscle === 'Все' || m === selectedLibMuscle;
+      const matchSearch = !searchQuery || x.name.toLowerCase().includes(searchQuery) || m.toLowerCase().includes(searchQuery);
+      return matchMuscle && matchSearch;
+    });
 
     const el = document.getElementById('libList');
     if (!filtered.length) {
-      el.innerHTML = '<div class="loader">База пуста — впиши свои упражнения выше.</div>';
+      el.innerHTML = '<div class="loader">Ничего не найдено — впиши упражнения выше.</div>';
       return;
     }
 
@@ -721,6 +796,18 @@
   function formatDateShort(raw) {
     if (!raw) return '';
     return raw.toString().split('T')[0];
+  }
+
+  function fillWeightFromBtn(btnEl, delta) {
+    const card = btnEl.closest('.workout-ex-card');
+    const input = card.querySelector('.w-weight');
+    const lastWeight = parseWeightNumber(btnEl.dataset.lastWeight);
+    const currentVal = parseWeightNumber(input.value);
+
+    let base = !Number.isNaN(currentVal) ? currentVal : (!Number.isNaN(lastWeight) ? lastWeight : 0);
+    const next = +(base + delta).toFixed(2);
+    input.value = next > 0 ? next : '';
+    input.focus();
   }
 
   function createDraftCard(indexNumber) {
@@ -926,9 +1013,17 @@
 
     container.innerHTML = filteredProgs.map((prog, idx) => {
       const lastLog = getLastLogForProgram(prog);
+      const lastWeightRaw = lastLog ? lastLog['Вес (кг)'] : '';
       const lastWeightInfo = lastLog
-        ? ` • Прошлый вес: <b class="pos">${lastLog['Вес (кг)']} кг</b> (${formatDateShort(lastLog['Дата'])})`
+        ? ` • Прошлый вес: <b class="pos">${lastWeightRaw} кг</b> (${formatDateShort(lastLog['Дата'])})`
         : ' • Прошлых записей нет';
+
+      const quickButtonsHtml = lastLog
+        ? `<div class="quick-fill-row">
+             <button type="button" class="mini-btn" data-last-weight="${lastWeightRaw}" onclick="fillWeightFromBtn(this, 0)">Как в прошлый раз (${lastWeightRaw} кг)</button>
+             <button type="button" class="mini-btn plus" data-last-weight="${lastWeightRaw}" onclick="fillWeightFromBtn(this, 2.5)">+2.5 кг</button>
+           </div>`
+        : '';
 
       return `
         <div class="workout-ex-card"
@@ -945,6 +1040,7 @@
             ${prog['Формат'] ? ` (${prog['Формат']})` : ''}${lastWeightInfo}
             ${prog['Заметка'] ? `<br><i>${prog['Заметка']}</i>` : ''}
           </div>
+          ${quickButtonsHtml}
           <div class="row">
             <div>
               <label>Подходы</label>
@@ -952,7 +1048,7 @@
             </div>
             <div>
               <label>Вес (кг)</label>
-              <input type="text" class="w-weight" placeholder="${lastLog ? 'Прошлый: ' + lastLog['Вес (кг)'] : 'Напр. 15'}" inputmode="decimal">
+              <input type="text" class="w-weight" placeholder="${lastLog ? 'Прошлый: ' + lastWeightRaw : 'Напр. 15'}" inputmode="decimal">
             </div>
           </div>
           <label style="margin-top: 4px;">Заметка за день</label>
