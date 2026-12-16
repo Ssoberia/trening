@@ -768,7 +768,7 @@
   <div id="trainerAuthCard" class="card hidden">
     <h2>Вход в профиль тренера</h2>
     <div class="item-meta" style="margin-bottom: 10px;">
-      Укажи ник в Telegram и PIN-код (от 4 символов). У каждого тренера свои клиенты, программы, замеры и база упражнений.
+      Укажи ник в Telegram и PIN-код (от 4 символов). Клиенты, программы и замеры у каждого тренера свои, а база упражнений общая для всех.
     </div>
     <label>Ник в Telegram</label>
     <input type="text" id="tgHandleInput" placeholder="@username">
@@ -993,9 +993,9 @@
       <div id="measurementsHistoryList"></div>
     </div>
 
-    <!-- ВКЛАДКА 5: БАЗА УПРАЖНЕНИЙ ТРЕНЕРА -->
+    <!-- ВКЛАДКА 5: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
     <div id="view-lib" class="hidden">
-      <h2>Добавить новое упражнение в базу</h2>
+      <h2>Добавить новое упражнение в общую базу</h2>
       <div class="card">
         <label>Мышечная группа</label>
         <input type="text" id="libMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
@@ -1006,7 +1006,7 @@
         <button onclick="addBulkExercisesToLibrary()">Добавить в базу</button>
       </div>
 
-      <h2>Моя база упражнений (<span id="libCount">0</span>)</h2>
+      <h2>Общая база упражнений (<span id="libCount">0</span>)</h2>
       <input type="text" id="libSearch" oninput="renderLibrary()" placeholder="Поиск по названию упражнения...">
       <div class="filter-bar" id="libMuscleFilters"></div>
       <div id="libList"></div>
@@ -1023,7 +1023,7 @@
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzL6SJGn_cR1AI8-hvwvMbvxkbpKs-BCv361QZC_m6W_wBdtP25tKH3cWzjv2xpKPe6/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbziVMrkAl4sLEp7l4BxUWjSSlysXLp2YEekyOJFe5KPWs7eLv5YH3RAKYgP8O8-r2eQ/exec';
   const DAYS_OF_WEEK = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
   const MEASURE_FIELDS = [
@@ -1047,6 +1047,7 @@
 
   const SESSION_KEY = 'trainer_auth_session_v1';
   const CREDS_VAULT_KEY = 'trainer_pin_vault_v1';
+  const SHARED_LIB_KEY = 'trainer_lib_shared_v1';
 
   let activeTrainer = '';
   try {
@@ -1069,7 +1070,7 @@
   }
 
   function storageLibKey() {
-    return `trainer_lib_${getTrainerKey()}`;
+    return SHARED_LIB_KEY;
   }
 
   function storageMeasKey() {
@@ -1106,7 +1107,6 @@
     programs = [];
     logs = [];
     measurements = [];
-    savedLibrary = [];
     localMeasurements = [];
     try {
       localStorage.removeItem(SESSION_KEY);
@@ -1276,7 +1276,6 @@
 
   function mergeRemoteLibrary(remoteLib) {
     const remoteItems = (remoteLib || [])
-      .filter(r => belongsToCurrentTrainer(r, 'Кто добавил'))
       .map(r => ({
         name: (r['Упражнение'] || r.name || '').toString().trim().replace(/\s+/g, ' '),
         muscle: (r['Мышечная группа'] || r.muscle || 'Общее').toString().trim() || 'Общее'
@@ -1370,7 +1369,7 @@
 
   function buildExerciseSelectOptions(selectedValue = '') {
     const lib = getFullExerciseLibrary();
-    let html = `<option value="">— Выбрать из моей базы (${lib.length}) —</option>`;
+    let html = `<option value="">— Выбрать из общей базы (${lib.length}) —</option>`;
     lib.forEach(item => {
       const sel = item.name === selectedValue ? 'selected' : '';
       html += `<option value="${item.name.replace(/"/g, '&quot;')}" ${sel}>${item.name} (${item.muscle})</option>`;
@@ -1466,7 +1465,7 @@
     renderLibrary();
     refreshAllDraftSelects();
 
-    let msg = `Добавлено новых: ${addedCount}.`;
+    let msg = `Добавлено новых в общую базу: ${addedCount}.`;
     if (skippedDuplicates.length > 0) {
       msg += `\nУже были в базе (не добавлены повторно): ${skippedDuplicates.join(', ')}.`;
     }
@@ -1476,7 +1475,7 @@
   }
 
   async function deleteFromLibrary(name) {
-    if (!confirm(`Удалить «${name}» из твоей базы упражнений?`)) return;
+    if (!confirm(`Удалить «${name}» из общей базы упражнений?`)) return;
     savedLibrary = savedLibrary.filter(x => x.name.toLowerCase() !== name.toLowerCase());
     persistLibrary();
     renderLibrary();
@@ -1579,7 +1578,7 @@
         <span class="draft-num">Упражнение #${indexNumber}</span>
         <button type="button" class="remove-draft-btn" title="Удалить строку" onclick="removeDraftRow(${uid})">✕</button>
       </div>
-      <label>Упражнение из базы</label>
+      <label>Упражнение из общей базы</label>
       <select class="ex-select" onchange="onDraftExerciseSelect(this)">
         ${buildExerciseSelectOptions()}
       </select>
@@ -2187,6 +2186,7 @@
       programs = [];
       logs = [];
       mergeMeasurements([]);
+      mergeRemoteLibrary([]);
       populateClientSelectors();
       renderLogFilters();
       renderLogList();
@@ -2195,6 +2195,7 @@
       populateProgressSelectors();
       renderClientsDirectory();
       renderLibrary();
+      refreshAllDraftSelects();
     }
   }
 
