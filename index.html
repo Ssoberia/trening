@@ -16,10 +16,10 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); padding-bottom: 64px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
     .tab {
-      flex: 1; padding: 10px; text-align: center; border-radius: 12px;
-      background: var(--sec-bg); color: var(--hint); font-weight: 600; font-size: 14px; cursor: pointer;
+      flex: 1; padding: 10px 6px; text-align: center; border-radius: 12px;
+      background: var(--sec-bg); color: var(--hint); font-weight: 600; font-size: 13px; cursor: pointer;
     }
     .tab.active { background: var(--btn); color: var(--btn-text); }
     h2 { margin: 0 0 10px; font-size: 18px; }
@@ -59,6 +59,22 @@
     .workout-ex-sub { font-size: 12px; color: var(--hint); margin-bottom: 10px; line-height: 1.4; }
     .workout-ex-card input { margin-bottom: 8px; font-size: 14px; padding: 8px 10px; }
     .workout-ex-card .row > div input { margin-bottom: 0; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box {
+      background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--hint); margin-bottom: 4px; }
+    .stat-value { font-size: 17px; font-weight: 700; }
+    .pos { color: #34d399; }
+    .neg { color: #f87171; }
+    .bar-row {
+      background: rgba(0,0,0,0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .bar-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; gap: 8px; }
+    .bar-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--btn); border-radius: 999px; transition: width 0.25s ease; }
+    .bar-sub { font-size: 12px; color: var(--hint); margin-top: 6px; line-height: 1.35; }
     .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
     .chip {
       padding: 6px 14px; border-radius: 20px; background: var(--sec-bg); color: var(--text);
@@ -93,6 +109,7 @@
   <div class="tabs">
     <div class="tab active" id="tab-log" onclick="switchTab('log')">Веса по дням</div>
     <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
+    <div class="tab" id="tab-progress" onclick="switchTab('progress')">Прогресс</div>
   </div>
 
   <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ПРОГРАММЕ -->
@@ -162,8 +179,29 @@
     <div id="progList"><div class="loader">Загрузка...</div></div>
   </div>
 
+  <!-- ВКЛАДКА 3: ПРОГРЕСС ПО УПРАЖНЕНИЯМ -->
+  <div id="view-progress" class="hidden">
+    <h2>Прогресс весов</h2>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Клиент</label>
+          <select id="progressClient" onchange="onProgressClientChange()"></select>
+        </div>
+        <div>
+          <label>Упражнение</label>
+          <select id="progressExercise" onchange="renderProgressReport()"></select>
+        </div>
+      </div>
+
+      <div id="progressReportContainer">
+        <div class="loader">Выбери клиента и упражнение</div>
+      </div>
+    </div>
+  </div>
+
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbz1U9ReCE6qv_Aj3TYfd27_o0DRvrdLVnGr8N3ssyJE6saLeHmx6b_4QpXcdrSa6TRI/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhw9mIX-lhzCesLqSLSuMklxNBywBuzExih2eoWsW4g9iY7576UJZjqy3vbmU85sAK/exec';
 
   const tg = window.Telegram.WebApp;
   tg.expand();
@@ -180,6 +218,17 @@
   let selectedProgClient = 'Все';
   let selectedProgMuscle = 'Все';
   let draftCounter = 0;
+
+  function parseWeightNumber(val) {
+    if (val === null || val === undefined) return NaN;
+    const cleaned = val.toString().replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return cleaned ? parseFloat(cleaned[0]) : NaN;
+  }
+
+  function formatDateShort(raw) {
+    if (!raw) return '';
+    return raw.toString().split('T')[0];
+  }
 
   function createDraftCard(indexNumber) {
     draftCounter++;
@@ -257,8 +306,11 @@
   function switchTab(tab) {
     document.getElementById('tab-log').classList.toggle('active', tab === 'log');
     document.getElementById('tab-prog').classList.toggle('active', tab === 'prog');
+    document.getElementById('tab-progress').classList.toggle('active', tab === 'progress');
     document.getElementById('view-log').classList.toggle('hidden', tab !== 'log');
     document.getElementById('view-prog').classList.toggle('hidden', tab !== 'prog');
+    document.getElementById('view-progress').classList.toggle('hidden', tab !== 'progress');
+    if (tab === 'progress') populateProgressSelectors();
   }
 
   async function loadAll() {
@@ -272,6 +324,7 @@
       renderLogList();
       renderProgFilters();
       renderProgList();
+      populateProgressSelectors();
     } catch (e) {
       document.getElementById('workoutExercisesContainer').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
       document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
@@ -359,7 +412,7 @@
     container.innerHTML = filteredProgs.map((prog, idx) => {
       const lastLog = getLastLogForProgram(prog);
       const lastWeightInfo = lastLog
-        ? ` • Прошлый вес: <b>${lastLog['Вес (кг)']} кг</b> (${lastLog['Дата'] ? lastLog['Дата'].toString().split('T')[0] : ''})`
+        ? ` • Прошлый вес: <b>${lastLog['Вес (кг)']} кг</b> (${formatDateShort(lastLog['Дата'])})`
         : ' • Прошлых записей нет';
 
       return `
@@ -392,6 +445,135 @@
         </div>
       `;
     }).join('');
+  }
+
+  function populateProgressSelectors() {
+    const clients = getAllClients();
+    const clientSel = document.getElementById('progressClient');
+    const container = document.getElementById('progressReportContainer');
+
+    if (!clients.length) {
+      clientSel.innerHTML = '<option value="">Нет данных</option>';
+      document.getElementById('progressExercise').innerHTML = '';
+      container.innerHTML = '<div class="loader">Добавь программу и запиши веса, чтобы увидеть прогресс.</div>';
+      return;
+    }
+
+    const prev = clientSel.value || document.getElementById('logClient').value;
+    clientSel.innerHTML = clients.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (prev && clients.includes(prev)) {
+      clientSel.value = prev;
+    }
+    onProgressClientChange();
+  }
+
+  function onProgressClientChange() {
+    const client = document.getElementById('progressClient').value;
+    const exSel = document.getElementById('progressExercise');
+    const container = document.getElementById('progressReportContainer');
+
+    const exNames = [...new Set([
+      ...programs.filter(p => p['Клиент'] === client).map(p => p['Упражнение']).filter(Boolean),
+      ...logs.filter(l => l['Клиент'] === client).map(l => l['Упражнение']).filter(Boolean)
+    ])];
+
+    if (!exNames.length) {
+      exSel.innerHTML = '<option value="">Нет упражнений</option>';
+      container.innerHTML = '<div class="loader">У этого клиента пока нет упражнений.</div>';
+      return;
+    }
+
+    const prevEx = exSel.value;
+    exSel.innerHTML = exNames.map(ex => `<option value="${ex}">${ex}</option>`).join('');
+    if (prevEx && exNames.includes(prevEx)) {
+      exSel.value = prevEx;
+    }
+    renderProgressReport();
+  }
+
+  function renderProgressReport() {
+    const client = document.getElementById('progressClient').value;
+    const exercise = document.getElementById('progressExercise').value;
+    const container = document.getElementById('progressReportContainer');
+
+    if (!client || !exercise) {
+      container.innerHTML = '<div class="loader">Выбери упражнение</div>';
+      return;
+    }
+
+    // logs хранятся в обратном порядке (сначала новые), поэтому разворачиваем в хронологический порядок
+    const chronological = logs
+      .filter(l => l['Клиент'] === client && l['Упражнение'] === exercise)
+      .slice()
+      .reverse();
+
+    if (!chronological.length) {
+      container.innerHTML = '<div class="loader">По этому упражнению пока нет записей весов.</div>';
+      return;
+    }
+
+    const numericWeights = chronological.map(r => parseWeightNumber(r['Вес (кг)'])).filter(n => !Number.isNaN(n));
+    const firstNum = numericWeights.length ? numericWeights[0] : NaN;
+    const lastNum = numericWeights.length ? numericWeights[numericWeights.length - 1] : NaN;
+    const maxNum = numericWeights.length ? Math.max(...numericWeights) : 1;
+
+    const firstRow = chronological[0];
+    const lastRow = chronological[chronological.length - 1];
+
+    let deltaHtml = '—';
+    let deltaClass = '';
+    if (!Number.isNaN(firstNum) && !Number.isNaN(lastNum)) {
+      const diff = +(lastNum - firstNum).toFixed(2);
+      const pct = firstNum > 0 ? Math.round((diff / firstNum) * 100) : null;
+      const sign = diff > 0 ? '+' : '';
+      deltaHtml = `${sign}${diff} кг` + (pct !== null && diff !== 0 ? ` (${sign}${pct}%)` : '');
+      deltaClass = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+    }
+
+    const statsHtml = `
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Старт (${formatDateShort(firstRow['Дата'])})</div>
+          <div class="stat-value">${firstRow['Вес (кг)']} кг</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Последний (${formatDateShort(lastRow['Дата'])})</div>
+          <div class="stat-value">${lastRow['Вес (кг)']} кг</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Динамика</div>
+          <div class="stat-value ${deltaClass}">${deltaHtml}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Тренировок в журнале</div>
+          <div class="stat-value">${chronological.length}</div>
+        </div>
+      </div>
+    `;
+
+    const barsHtml = chronological.slice().reverse().map(row => {
+      const num = parseWeightNumber(row['Вес (кг)']);
+      const widthPct = (!Number.isNaN(num) && maxNum > 0)
+        ? Math.max(8, Math.min(100, Math.round((num / maxNum) * 100)))
+        : 15;
+      return `
+        <div class="bar-row">
+          <div class="bar-top">
+            <span><b>${formatDateShort(row['Дата'])}</b> • Подходы: <b>${row['Подходы']}</b></span>
+            <span class="pos"><b>${row['Вес (кг)']} кг</b></span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${widthPct}%"></div>
+          </div>
+          <div class="bar-sub">
+            ${row['Кто внёс'] ? `Внёс: ${row['Кто внёс']}` : ''}
+            ${row['Заметка дня'] ? `${row['Кто внёс'] ? ' • ' : ''}<i>${row['Заметка дня']}</i>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = statsHtml + barsHtml;
   }
 
   async function saveWorkoutLogs() {
@@ -545,7 +727,7 @@
     }
 
     el.innerHTML = filtered.map(item => {
-      const d = item['Дата'] ? item['Дата'].toString().split('T')[0] : '';
+      const d = formatDateShort(item['Дата']);
       const authorPart = item['Кто внёс'] ? ` • <span>${item['Кто внёс']}</span>` : '';
       return `
         <div class="item">
