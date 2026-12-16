@@ -97,23 +97,23 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
       margin-bottom: 16px;
       background: #ffeaf2;
-      padding: 5px;
+      padding: 4px;
       border-radius: 17px;
       border: 1px solid var(--border);
       box-shadow: 0 4px 14px rgba(236, 107, 156, 0.08);
     }
 
     .tab {
-      padding: 9px 4px;
+      padding: 8.5px 2px;
       text-align: center;
       border-radius: 12px;
       color: #8c586e;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       transition: all 0.18s ease;
       white-space: nowrap;
@@ -210,6 +210,69 @@
       margin-bottom: 6px;
       padding: 9px 10px;
       font-size: 14px;
+    }
+
+    .client-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .client-tile {
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .client-tile.active {
+      background: linear-gradient(135deg, #fff0f6, #ffe3ee);
+      border-color: #e45d91;
+      box-shadow: 0 4px 14px rgba(228, 93, 145, 0.18);
+    }
+
+    .client-tile-name {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: #481d30;
+      margin-bottom: 3px;
+    }
+
+    .client-tile-meta {
+      font-size: 11.5px;
+      color: var(--hint);
+      line-height: 1.35;
+    }
+
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #fff2f7;
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .sub-tab {
+      padding: 8px 6px;
+      text-align: center;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #8c586e;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sub-tab.active {
+      background: #ffffff;
+      color: #c2396f;
+      box-shadow: 0 2px 8px rgba(228, 93, 145, 0.15);
     }
 
     button {
@@ -605,12 +668,13 @@
     </div>
     <div class="header-actions">
       <div class="app-user" id="headerAuthor">Команда</div>
-      <button type="button" class="refresh-btn" onclick="loadAll()" title="Обновить">↻</button>
+      <button type="button" class="refresh-btn" onclick="loadAll()" title="Синхронизировать с таблицей">↻</button>
     </div>
   </div>
 
   <div class="tabs">
     <div class="tab active" id="tab-log" onclick="switchTab('log')">Веса</div>
+    <div class="tab" id="tab-clients" onclick="switchTab('clients')">Клиенты</div>
     <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
     <div class="tab" id="tab-progress" onclick="switchTab('progress')">Прогресс</div>
     <div class="tab" id="tab-lib" onclick="switchTab('lib')">База упр.</div>
@@ -646,7 +710,28 @@
     <div id="logList"><div class="loader">Загрузка...</div></div>
   </div>
 
-  <!-- ВКЛАДКА 2: ПРОГРАММЫ КЛИЕНТОВ -->
+  <!-- ВКЛАДКА 2: КАРТОЧКИ КЛИЕНТОВ -->
+  <div id="view-clients" class="hidden">
+    <h2>Карточки клиентов</h2>
+    <div class="card">
+      <label>Выбери карточку клиента</label>
+      <div class="client-cards-grid" id="clientCardsGrid">
+        <div class="loader">Загрузка клиентов...</div>
+      </div>
+
+      <div id="selectedClientProfile" class="hidden">
+        <h2 id="profileClientTitle">Клиент</h2>
+        <div class="sub-tabs">
+          <div class="sub-tab active" id="subtab-program" onclick="switchClientSubtab('program')">Программа</div>
+          <div class="sub-tab" id="subtab-weights" onclick="switchClientSubtab('weights')">Веса и прогресс</div>
+          <div class="sub-tab" id="subtab-measures" onclick="switchClientSubtab('measures')">Замеры</div>
+        </div>
+        <div id="clientSubtabContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ПРОГРАММЫ КЛИЕНТОВ -->
   <div id="view-prog" class="hidden">
     <h2>Собрать программу клиенту</h2>
     <div class="card">
@@ -683,7 +768,7 @@
     <div id="progList"><div class="loader">Загрузка...</div></div>
   </div>
 
-  <!-- ВКЛАДКА 3: ПРОГРЕСС ПО УПРАЖНЕНИЯМ И ЗАМЕРЫ ТЕЛА -->
+  <!-- ВКЛАДКА 4: ПРОГРЕСС ПО УПРАЖНЕНИЯМ И ЗАМЕРЫ ТЕЛА -->
   <div id="view-progress" class="hidden">
     <h2>Прогресс весов</h2>
     <div class="card">
@@ -743,11 +828,21 @@
         </div>
       </div>
 
-      <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры</button>
+      <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры в таблицу</button>
 
-      <h3>Разбор: последний vs предыдущий замер</h3>
+      <h3>Сравнение любых двух дат замеров</h3>
+      <div class="row">
+        <div>
+          <label>Дата А (ранняя / база)</label>
+          <select id="measureDateA" onchange="renderCustomDateComparison()"></select>
+        </div>
+        <div>
+          <label>Дата Б (поздняя / цель)</label>
+          <select id="measureDateB" onchange="renderCustomDateComparison()"></select>
+        </div>
+      </div>
       <div id="measurementsCompareContainer">
-        <div class="loader">Нужно минимум 2 замера для сравнения</div>
+        <div class="loader">Нужно минимум 2 замера для сравнения дат</div>
       </div>
 
       <h3>Динамика от старта</h3>
@@ -760,7 +855,7 @@
     <div id="measurementsHistoryList"></div>
   </div>
 
-  <!-- ВКЛАДКА 4: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
+  <!-- ВКЛАДКА 5: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
   <div id="view-lib" class="hidden">
     <h2>Добавить упражнения в базу</h2>
     <div class="card">
@@ -780,7 +875,7 @@
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyhw9mIX-lhzCesLqSLSuMklxNBywBuzExih2eoWsW4g9iY7576UJZjqy3vbmU85sAK/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxfgfmKNshyFZrV3OYol6DK6sxnzp3nKQP9ZOktuX0os1vdGSdVPCfVuPIgXFudgiPG/exec';
   const STORAGE_LIB_KEY = 'trainer_exercise_library_v1';
   const STORAGE_MEAS_KEY = 'trainer_body_measurements_v1';
 
@@ -811,6 +906,8 @@
   let selectedProgClient = 'Все';
   let selectedProgMuscle = 'Все';
   let selectedLibMuscle = 'Все';
+  let selectedProfileClient = '';
+  let activeClientSubtab = 'program';
   let draftCounter = 0;
 
   let savedLibrary = [];
@@ -861,11 +958,21 @@
 
   function mergeMeasurements(remoteList) {
     const remoteNorm = (remoteList || []).map(normalizeMeasurementRow).filter(x => x.client);
-    if (remoteNorm.length > 0) {
-      measurements = remoteNorm.sort((a, b) => b.date.localeCompare(a.date));
-      return;
-    }
-    measurements = localMeasurements.map(normalizeMeasurementRow).filter(x => x.client).sort((a, b) => b.date.localeCompare(a.date));
+    const localNorm = (localMeasurements || []).map(normalizeMeasurementRow).filter(x => x.client);
+
+    const map = new Map();
+    remoteNorm.forEach(item => {
+      const k = item.id || `${item.client}__${item.date}__${item.thigh}_${item.glutes}_${item.waist}`;
+      map.set(k, item);
+    });
+    localNorm.forEach(item => {
+      const k = item.id || `${item.client}__${item.date}__${item.thigh}_${item.glutes}_${item.waist}`;
+      if (!map.has(k)) {
+        map.set(k, item);
+      }
+    });
+
+    measurements = [...map.values()].sort((a, b) => b.date.localeCompare(a.date));
   }
 
   function getFullExerciseLibrary() {
@@ -1114,13 +1221,176 @@
   resetDraftForm();
 
   function switchTab(tab) {
-    ['log', 'prog', 'progress', 'lib'].forEach(t => {
+    ['log', 'clients', 'prog', 'progress', 'lib'].forEach(t => {
       document.getElementById('tab-' + t).classList.toggle('active', tab === t);
       document.getElementById('view-' + t).classList.toggle('hidden', tab !== t);
     });
+    if (tab === 'clients') renderClientsDirectory();
     if (tab === 'progress') populateProgressSelectors();
     if (tab === 'prog') refreshAllDraftSelects();
     if (tab === 'lib') renderLibrary();
+  }
+
+  function switchClientSubtab(subtab) {
+    activeClientSubtab = subtab;
+    ['program', 'weights', 'measures'].forEach(s => {
+      document.getElementById('subtab-' + s).classList.toggle('active', subtab === s);
+    });
+    renderClientSubtabContent();
+  }
+
+  function selectClientCard(clientName) {
+    selectedProfileClient = clientName;
+    renderClientsDirectory();
+  }
+
+  function openClientCardFromLog(clientName) {
+    selectedProfileClient = clientName;
+    activeClientSubtab = 'weights';
+    switchTab('clients');
+  }
+
+  function renderClientsDirectory() {
+    const clients = getAllClients();
+    const gridEl = document.getElementById('clientCardsGrid');
+    const profileBox = document.getElementById('selectedClientProfile');
+
+    if (!clients.length) {
+      gridEl.innerHTML = '<div class="loader">Клиентов пока нет — добавь программу во вкладке «Программы».</div>';
+      profileBox.classList.add('hidden');
+      return;
+    }
+
+    if (!selectedProfileClient || !clients.includes(selectedProfileClient)) {
+      selectedProfileClient = clients[0];
+    }
+
+    gridEl.innerHTML = clients.map(c => {
+      const pCount = programs.filter(p => p['Клиент'] === c).length;
+      const lCount = logs.filter(l => l['Клиент'] === c).length;
+      const mCount = measurements.filter(m => m.client === c).length;
+      const isAct = c === selectedProfileClient;
+      return `
+        <div class="client-tile ${isAct ? 'active' : ''}" onclick="selectClientCard('${c.replace(/'/g, "\\'")}')">
+          <div class="client-tile-name">${c}</div>
+          <div class="client-tile-meta">Упр.: <b>${pCount}</b> • Записей: <b>${lCount}</b> • Замеров: <b>${mCount}</b></div>
+        </div>
+      `;
+    }).join('');
+
+    profileBox.classList.remove('hidden');
+    document.getElementById('profileClientTitle').innerText = `Карточка: ${selectedProfileClient}`;
+    renderClientSubtabContent();
+  }
+
+  function renderClientSubtabContent() {
+    const client = selectedProfileClient;
+    const container = document.getElementById('clientSubtabContent');
+    if (!client) return;
+
+    if (activeClientSubtab === 'program') {
+      const cProgs = programs.filter(p => p['Клиент'] === client);
+      if (!cProgs.length) {
+        container.innerHTML = '<div class="loader">Для этого клиента программа пока не собрана.</div>';
+        return;
+      }
+      container.innerHTML = cProgs.map(item => `
+        <div class="item">
+          <div>
+            <div class="item-title">
+              ${item['Упражнение']}
+              <span class="badge-muscle">${item['Мышечная группа'] || 'Общее'}</span>
+              ${item['Формат'] ? `<span class="badge">${item['Формат']}</span>` : ''}
+            </div>
+            <div class="item-meta">
+              ${item['Подходы']} × ${item['Повторы / Время']}
+              ${item['Заметка'] ? `<br><i>${item['Заметка']}</i>` : ''}
+            </div>
+          </div>
+          <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}')">✕</button>
+        </div>
+      `).join('');
+      return;
+    }
+
+    if (activeClientSubtab === 'weights') {
+      const cLogs = logs.filter(l => l['Клиент'] === client);
+      if (!cLogs.length) {
+        container.innerHTML = '<div class="loader">Записей весов по клиенту пока нет.</div>';
+        return;
+      }
+
+      const exNames = [...new Set(cLogs.map(l => l['Упражнение']).filter(Boolean))];
+      const summaryHtml = exNames.map(ex => {
+        const rows = cLogs.filter(l => l['Упражнение'] === ex).slice().reverse();
+        const firstW = parseWeightNumber(rows[0]['Вес (кг)']);
+        const lastW = parseWeightNumber(rows[rows.length - 1]['Вес (кг)']);
+        let diffText = '';
+        if (!Number.isNaN(firstW) && !Number.isNaN(lastW)) {
+          const d = +(lastW - firstW).toFixed(2);
+          diffText = ` (${d > 0 ? '+' : ''}${d} кг с ${rows[0]['Вес (кг)']} кг)`;
+        }
+        return `
+          <div class="compare-row">
+            <div class="compare-top">
+              <b>${ex}</b>
+              <span class="weight-pill">${rows[rows.length - 1]['Вес (кг)']} кг${diffText}</span>
+            </div>
+            <div class="compare-vals">Последняя тренировка: ${formatDateShort(rows[rows.length - 1]['Дата'])} • Записей: ${rows.length}</div>
+          </div>
+        `;
+      }).join('');
+
+      const recentLogsHtml = cLogs.slice(0, 12).map(item => `
+        <div class="item">
+          <div>
+            <div class="item-title">${item['Упражнение']} <span class="weight-pill">${item['Вес (кг)']} кг</span></div>
+            <div class="item-meta">${formatDateShort(item['Дата'])} • Подходы: <b>${item['Подходы']}</b>${item['Заметка дня'] ? `<br><i>${item['Заметка дня']}</i>` : ''}</div>
+          </div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `<h3>Прогресс по упражнениям</h3>${summaryHtml}<h3>Последние записи</h3>${recentLogsHtml}`;
+      return;
+    }
+
+    if (activeClientSubtab === 'measures') {
+      const cMeas = measurements
+        .filter(m => m.client === client)
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (!cMeas.length) {
+        container.innerHTML = '<div class="loader">Замеров тела для клиента пока нет — добавь их во вкладке «Прогресс».</div>';
+        return;
+      }
+
+      const last = cMeas[cMeas.length - 1];
+      const prev = cMeas.length > 1 ? cMeas[cMeas.length - 2] : null;
+
+      const cardsHtml = MEASURE_FIELDS.map(f => {
+        const val = last[f.key];
+        let sub = 'Первый замер';
+        let cls = '';
+        if (prev && val !== '' && prev[f.key] !== '' && !Number.isNaN(Number(val)) && !Number.isNaN(Number(prev[f.key]))) {
+          const diff = +(Number(val) - Number(prev[f.key])).toFixed(1);
+          sub = `К ${prev.date}: ${diff > 0 ? '+' : ''}${diff} см`;
+          cls = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+        }
+        return `
+          <div class="stat-box">
+            <div class="stat-label">${f.label}</div>
+            <div class="stat-value">${val !== '' ? val + ' см' : '—'}</div>
+            <div class="stat-sub ${cls}">${sub}</div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="compare-header">Актуальные замеры от <b>${last.date}</b></div>
+        <div class="stats-grid">${cardsHtml}</div>
+      `;
+    }
   }
 
   async function loadAll() {
@@ -1136,11 +1406,13 @@
       renderProgFilters();
       renderProgList();
       populateProgressSelectors();
+      renderClientsDirectory();
       renderLibrary();
       refreshAllDraftSelects();
     } catch (e) {
       mergeMeasurements([]);
       populateProgressSelectors();
+      renderClientsDirectory();
       document.getElementById('workoutExercisesContainer').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
       document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
     }
@@ -1434,13 +1706,14 @@
 
     localMeasurements.unshift(row);
     persistMeasurements();
-    mergeMeasurements(measurements.length ? [row, ...measurements] : [row]);
+    mergeMeasurements(measurements);
 
     ['mThigh', 'mCalves', 'mGlutes', 'mWaist', 'mShoulders', 'mChest'].forEach(id => {
       document.getElementById(id).value = '';
     });
 
     renderMeasurementsSection(client);
+    renderClientsDirectory();
 
     const btn = document.getElementById('saveMeasureBtn');
     btn.disabled = true;
@@ -1460,16 +1733,17 @@
       setTimeout(loadAll, 900);
     } finally {
       btn.disabled = false;
-      btn.innerText = 'Сохранить замеры';
+      btn.innerText = 'Сохранить замеры в таблицу';
     }
   }
 
   async function deleteMeasurement(id, date, client) {
     if (!confirm('Удалить запись замеров?')) return;
-    localMeasurements = localMeasurements.filter(x => x.id !== id);
+    localMeasurements = localMeasurements.filter(x => !(x.id && id && x.id === id) && !(x.date === date && x.client === client && !id));
     persistMeasurements();
     measurements = measurements.filter(x => !(x.id && id && x.id === id) && !(x.date === date && x.client === client && !id));
     renderMeasurementsSection(client);
+    renderClientsDirectory();
 
     await fetch(API_URL, {
       method: 'POST',
@@ -1479,12 +1753,89 @@
     setTimeout(loadAll, 700);
   }
 
+  function renderCustomDateComparison() {
+    const client = document.getElementById('progressClient').value;
+    const compareEl = document.getElementById('measurementsCompareContainer');
+    const dateA = document.getElementById('measureDateA')?.value;
+    const dateB = document.getElementById('measureDateB')?.value;
+
+    const clientRows = measurements
+      .filter(m => m.client === client)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (clientRows.length < 2 || !dateA || !dateB) {
+      compareEl.innerHTML = '<div class="loader">Нужно минимум 2 замера для сравнения дат</div>';
+      return;
+    }
+
+    const rowA = clientRows.find(r => r.date === dateA) || clientRows[clientRows.length - 2];
+    const rowB = clientRows.find(r => r.date === dateB) || clientRows[clientRows.length - 1];
+
+    const comparisons = MEASURE_FIELDS.map(f => {
+      const valA = rowA[f.key] !== '' && !Number.isNaN(Number(rowA[f.key])) ? Number(rowA[f.key]) : NaN;
+      const valB = rowB[f.key] !== '' && !Number.isNaN(Number(rowB[f.key])) ? Number(rowB[f.key]) : NaN;
+      if (Number.isNaN(valA) || Number.isNaN(valB)) {
+        return { label: f.label, empty: true, diff: 0 };
+      }
+      const diff = +(valB - valA).toFixed(1);
+      return { label: f.label, valA, valB, diff, empty: false };
+    });
+
+    const maxAbsDiff = Math.max(
+      1,
+      ...comparisons.filter(c => !c.empty).map(c => Math.abs(c.diff))
+    );
+
+    const rowsHtml = comparisons.map(c => {
+      if (c.empty) {
+        return `
+          <div class="compare-row">
+            <div class="compare-top">
+              <b>${c.label}</b>
+              <span class="compare-vals">Нет значения на одной из дат</span>
+            </div>
+          </div>
+        `;
+      }
+      const sign = c.diff > 0 ? '+' : '';
+      const diffLabel = c.diff === 0 ? '0 см' : `${sign}${c.diff} см`;
+      const pillClass = c.diff > 0 ? 'pos' : (c.diff < 0 ? 'neg' : 'zero');
+      const widthPct = c.diff === 0 ? 4 : Math.max(12, Math.min(100, Math.round((Math.abs(c.diff) / maxAbsDiff) * 100)));
+      const barClass = c.diff < 0 ? 'delta-bar-fill neg' : 'delta-bar-fill';
+
+      return `
+        <div class="compare-row">
+          <div class="compare-top">
+            <div>
+              <b>${c.label}</b>
+              <span class="compare-vals">• ${c.valA} → ${c.valB} см</span>
+            </div>
+            <span class="delta-pill ${pillClass}">${diffLabel}</span>
+          </div>
+          <div class="delta-bar-track">
+            <div class="${barClass}" style="width: ${widthPct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    compareEl.innerHTML = `
+      <div class="compare-header">Сравнение: <b>${rowA.date}</b> → <b>${rowB.date}</b></div>
+      ${rowsHtml}
+    `;
+  }
+
   function renderMeasurementsSection(client) {
     const compareEl = document.getElementById('measurementsCompareContainer');
     const summaryEl = document.getElementById('measurementsSummaryContainer');
     const historyEl = document.getElementById('measurementsHistoryList');
+    const selA = document.getElementById('measureDateA');
+    const selB = document.getElementById('measureDateB');
 
     if (!client) {
+      selA.innerHTML = '';
+      selB.innerHTML = '';
       compareEl.innerHTML = '<div class="loader">Выбери клиента</div>';
       summaryEl.innerHTML = '<div class="loader">Выбери клиента</div>';
       historyEl.innerHTML = '';
@@ -1497,70 +1848,27 @@
       .sort((a, b) => a.date.localeCompare(b.date));
 
     if (!clientRows.length) {
+      selA.innerHTML = '';
+      selB.innerHTML = '';
       compareEl.innerHTML = '<div class="loader">Замеров для этого клиента пока нет</div>';
       summaryEl.innerHTML = '<div class="loader">Замеров для этого клиента пока нет</div>';
       historyEl.innerHTML = '';
       return;
     }
 
-    if (clientRows.length < 2) {
-      compareEl.innerHTML = '<div class="loader">Добавь второй замер, чтобы увидеть сравнение с предыдущим</div>';
+    const uniqueDates = [...new Set(clientRows.map(r => r.date).filter(Boolean))];
+    if (uniqueDates.length >= 2) {
+      const prevA = selA.value;
+      const prevB = selB.value;
+      selA.innerHTML = uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      selB.innerHTML = uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      selA.value = (prevA && uniqueDates.includes(prevA)) ? prevA : uniqueDates[uniqueDates.length - 2];
+      selB.value = (prevB && uniqueDates.includes(prevB)) ? prevB : uniqueDates[uniqueDates.length - 1];
+      renderCustomDateComparison();
     } else {
-      const prevRow = clientRows[clientRows.length - 2];
-      const currRow = clientRows[clientRows.length - 1];
-
-      const comparisons = MEASURE_FIELDS.map(f => {
-        const prevVal = prevRow[f.key] !== '' && !Number.isNaN(Number(prevRow[f.key])) ? Number(prevRow[f.key]) : NaN;
-        const currVal = currRow[f.key] !== '' && !Number.isNaN(Number(currRow[f.key])) ? Number(currRow[f.key]) : NaN;
-        if (Number.isNaN(prevVal) || Number.isNaN(currVal)) {
-          return { label: f.label, empty: true, diff: 0 };
-        }
-        const diff = +(currVal - prevVal).toFixed(1);
-        return { label: f.label, prevVal, currVal, diff, empty: false };
-      });
-
-      const maxAbsDiff = Math.max(
-        1,
-        ...comparisons.filter(c => !c.empty).map(c => Math.abs(c.diff))
-      );
-
-      const rowsHtml = comparisons.map(c => {
-        if (c.empty) {
-          return `
-            <div class="compare-row">
-              <div class="compare-top">
-                <b>${c.label}</b>
-                <span class="compare-vals">Нет пары замеров</span>
-              </div>
-            </div>
-          `;
-        }
-        const sign = c.diff > 0 ? '+' : '';
-        const diffLabel = c.diff === 0 ? '0 см' : `${sign}${c.diff} см`;
-        const pillClass = c.diff > 0 ? 'pos' : (c.diff < 0 ? 'neg' : 'zero');
-        const widthPct = c.diff === 0 ? 4 : Math.max(12, Math.min(100, Math.round((Math.abs(c.diff) / maxAbsDiff) * 100)));
-        const barClass = c.diff < 0 ? 'delta-bar-fill neg' : 'delta-bar-fill';
-
-        return `
-          <div class="compare-row">
-            <div class="compare-top">
-              <div>
-                <b>${c.label}</b>
-                <span class="compare-vals">• было ${c.prevVal} → стало ${c.currVal} см</span>
-              </div>
-              <span class="delta-pill ${pillClass}">${diffLabel}</span>
-            </div>
-            <div class="delta-bar-track">
-              <div class="${barClass}" style="width: ${widthPct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      compareEl.innerHTML = `
-        <div class="compare-header">Сравниваем: <b>${prevRow.date}</b> → <b>${currRow.date}</b></div>
-        ${rowsHtml}
-      `;
+      selA.innerHTML = uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      selB.innerHTML = uniqueDates.map(d => `<option value="${d}">${d}</option>`).join('');
+      compareEl.innerHTML = '<div class="loader">Добавь второй замер с другой датой, чтобы сравнивать любые даты</div>';
     }
 
     const summaryCards = MEASURE_FIELDS.map(f => {
