@@ -139,6 +139,13 @@
       margin-top: 2px;
     }
 
+    h3 {
+      margin: 14px 0 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #6b2c48;
+    }
+
     .card {
       background: var(--sec-bg);
       padding: 15px;
@@ -190,6 +197,19 @@
     .row > div {
       flex: 1;
       min-width: 0;
+    }
+
+    .measures-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .measures-grid input {
+      margin-bottom: 6px;
+      padding: 9px 10px;
+      font-size: 14px;
     }
 
     button {
@@ -335,9 +355,15 @@
     }
 
     .stat-value {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: #481d30;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 3px;
     }
 
     .pos { color: #c93b74; }
@@ -488,7 +514,7 @@
     .loader {
       text-align: center;
       color: var(--hint);
-      padding: 22px 12px;
+      padding: 18px 12px;
       font-size: 13.5px;
     }
 
@@ -583,7 +609,7 @@
     <div id="progList"><div class="loader">Загрузка...</div></div>
   </div>
 
-  <!-- ВКЛАДКА 3: ПРОГРЕСС ПО УПРАЖНЕНИЯМ -->
+  <!-- ВКЛАДКА 3: ПРОГРЕСС ПО УПРАЖНЕНИЯМ И ЗАМЕРЫ ТЕЛА -->
   <div id="view-progress" class="hidden">
     <h2>Прогресс весов</h2>
     <div class="card">
@@ -602,6 +628,57 @@
         <div class="loader">Выбери клиента и упражнение</div>
       </div>
     </div>
+
+    <h2>Замеры тела (см)</h2>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Дата замера</label>
+          <input type="date" id="measureDate">
+        </div>
+        <div>
+          <label>Клиент</label>
+          <input type="text" id="measureClientDisplay" readonly>
+        </div>
+      </div>
+
+      <div class="measures-grid">
+        <div>
+          <label>Бедро (см)</label>
+          <input type="number" step="0.1" id="mThigh" placeholder="Напр. 56" inputmode="decimal">
+        </div>
+        <div>
+          <label>Икры (см)</label>
+          <input type="number" step="0.1" id="mCalves" placeholder="Напр. 36" inputmode="decimal">
+        </div>
+        <div>
+          <label>Ягодицы (см)</label>
+          <input type="number" step="0.1" id="mGlutes" placeholder="Напр. 98" inputmode="decimal">
+        </div>
+        <div>
+          <label>Талия (см)</label>
+          <input type="number" step="0.1" id="mWaist" placeholder="Напр. 66" inputmode="decimal">
+        </div>
+        <div>
+          <label>Плечи (см)</label>
+          <input type="number" step="0.1" id="mShoulders" placeholder="Напр. 96" inputmode="decimal">
+        </div>
+        <div>
+          <label>Грудь (см)</label>
+          <input type="number" step="0.1" id="mChest" placeholder="Напр. 88" inputmode="decimal">
+        </div>
+      </div>
+
+      <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры</button>
+
+      <h3>Динамика замеров</h3>
+      <div id="measurementsSummaryContainer">
+        <div class="loader">Замеров пока нет</div>
+      </div>
+    </div>
+
+    <h3>История замеров</h3>
+    <div id="measurementsHistoryList"></div>
   </div>
 
   <!-- ВКЛАДКА 4: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
@@ -626,10 +703,21 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbyhw9mIX-lhzCesLqSLSuMklxNBywBuzExih2eoWsW4g9iY7576UJZjqy3vbmU85sAK/exec';
   const STORAGE_LIB_KEY = 'trainer_exercise_library_v1';
+  const STORAGE_MEAS_KEY = 'trainer_body_measurements_v1';
+
+  const MEASURE_FIELDS = [
+    { key: 'thigh', label: 'Бедро', field: 'Бедро (см)' },
+    { key: 'calves', label: 'Икры', field: 'Икры (см)' },
+    { key: 'glutes', label: 'Ягодицы', field: 'Ягодицы (см)' },
+    { key: 'waist', label: 'Талия', field: 'Талия (см)' },
+    { key: 'shoulders', label: 'Плечи', field: 'Плечи (см)' },
+    { key: 'chest', label: 'Грудь', field: 'Грудь (см)' }
+  ];
 
   const tg = window.Telegram.WebApp;
   tg.expand();
   document.getElementById('logDate').valueAsDate = new Date();
+  document.getElementById('measureDate').valueAsDate = new Date();
 
   const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
   const authorName = tgUser
@@ -639,6 +727,7 @@
 
   let programs = [];
   let logs = [];
+  let measurements = [];
   let selectedLogClient = 'Все';
   let selectedProgClient = 'Все';
   let selectedProgMuscle = 'Все';
@@ -652,10 +741,52 @@
     savedLibrary = [];
   }
 
+  let localMeasurements = [];
+  try {
+    localMeasurements = JSON.parse(localStorage.getItem(STORAGE_MEAS_KEY) || '[]');
+  } catch (e) {
+    localMeasurements = [];
+  }
+
   function persistLibrary() {
     try {
       localStorage.setItem(STORAGE_LIB_KEY, JSON.stringify(savedLibrary));
     } catch (e) {}
+  }
+
+  function persistMeasurements() {
+    try {
+      localStorage.setItem(STORAGE_MEAS_KEY, JSON.stringify(localMeasurements));
+    } catch (e) {}
+  }
+
+  function normalizeMeasurementRow(m) {
+    return {
+      id: m.id || m['ID'] || '',
+      date: formatDateShort(m.date || m['Дата'] || ''),
+      client: (m.client || m['Клиент'] || '').toString().trim(),
+      thigh: parseNumberOrEmpty(m.thigh ?? m['Бедро (см)'] ?? m['Бедра (см)']),
+      calves: parseNumberOrEmpty(m.calves ?? m['Икры (см)'] ?? m['Икроножные (см)']),
+      glutes: parseNumberOrEmpty(m.glutes ?? m['Ягодицы (см)']),
+      waist: parseNumberOrEmpty(m.waist ?? m['Талия (см)']),
+      shoulders: parseNumberOrEmpty(m.shoulders ?? m['Плечи (см)']),
+      chest: parseNumberOrEmpty(m.chest ?? m['Грудь (см)'])
+    };
+  }
+
+  function parseNumberOrEmpty(val) {
+    if (val === null || val === undefined || val === '') return '';
+    const num = parseFloat(val.toString().replace(',', '.'));
+    return Number.isNaN(num) ? '' : num;
+  }
+
+  function mergeMeasurements(remoteList) {
+    const remoteNorm = (remoteList || []).map(normalizeMeasurementRow).filter(x => x.client);
+    if (remoteNorm.length > 0) {
+      measurements = remoteNorm.sort((a, b) => b.date.localeCompare(a.date));
+      return;
+    }
+    measurements = localMeasurements.map(normalizeMeasurementRow).filter(x => x.client).sort((a, b) => b.date.localeCompare(a.date));
   }
 
   function getFullExerciseLibrary() {
@@ -919,6 +1050,7 @@
       const data = await res.json();
       programs = data.programs || [];
       logs = (data.logs || []).reverse();
+      mergeMeasurements(data.measurements || []);
       populateClientSelectors();
       renderLogFilters();
       renderLogList();
@@ -928,6 +1060,8 @@
       renderLibrary();
       refreshAllDraftSelects();
     } catch (e) {
+      mergeMeasurements([]);
+      populateProgressSelectors();
       document.getElementById('workoutExercisesContainer').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
       document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
     }
@@ -936,7 +1070,8 @@
   function getAllClients() {
     const set = new Set([
       ...programs.map(p => p['Клиент']).filter(Boolean),
-      ...logs.map(l => l['Клиент']).filter(Boolean)
+      ...logs.map(l => l['Клиент']).filter(Boolean),
+      ...measurements.map(m => m.client).filter(Boolean)
     ]);
     return [...set];
   }
@@ -1066,7 +1201,9 @@
     if (!clients.length) {
       clientSel.innerHTML = '<option value="">Нет данных</option>';
       document.getElementById('progressExercise').innerHTML = '';
+      document.getElementById('measureClientDisplay').value = '';
       container.innerHTML = '<div class="loader">Добавь программу и запиши веса, чтобы увидеть прогресс.</div>';
+      renderMeasurementsSection('');
       return;
     }
 
@@ -1082,6 +1219,7 @@
     const client = document.getElementById('progressClient').value;
     const exSel = document.getElementById('progressExercise');
     const container = document.getElementById('progressReportContainer');
+    document.getElementById('measureClientDisplay').value = client || '';
 
     const exNames = [...new Set([
       ...programs.filter(p => p['Клиент'] === client).map(p => p['Упражнение']).filter(Boolean),
@@ -1091,6 +1229,7 @@
     if (!exNames.length) {
       exSel.innerHTML = '<option value="">Нет упражнений</option>';
       container.innerHTML = '<div class="loader">У этого клиента пока нет упражнений.</div>';
+      renderMeasurementsSection(client);
       return;
     }
 
@@ -1100,6 +1239,7 @@
       exSel.value = prevEx;
     }
     renderProgressReport();
+    renderMeasurementsSection(client);
   }
 
   function renderProgressReport() {
@@ -1184,6 +1324,148 @@
     }).join('');
 
     container.innerHTML = statsHtml + barsHtml;
+  }
+
+  async function saveMeasurement() {
+    const client = document.getElementById('progressClient').value.trim();
+    const date = document.getElementById('measureDate').value;
+
+    if (!client) {
+      tg.showAlert('Сначала выбери клиента');
+      return;
+    }
+
+    const row = {
+      id: 'm_' + Date.now(),
+      date,
+      client,
+      thigh: parseNumberOrEmpty(document.getElementById('mThigh').value),
+      calves: parseNumberOrEmpty(document.getElementById('mCalves').value),
+      glutes: parseNumberOrEmpty(document.getElementById('mGlutes').value),
+      waist: parseNumberOrEmpty(document.getElementById('mWaist').value),
+      shoulders: parseNumberOrEmpty(document.getElementById('mShoulders').value),
+      chest: parseNumberOrEmpty(document.getElementById('mChest').value)
+    };
+
+    const hasAnyVal = MEASURE_FIELDS.some(f => row[f.key] !== '');
+    if (!hasAnyVal) {
+      tg.showAlert('Введи хотя бы один замер (в см)');
+      return;
+    }
+
+    localMeasurements.unshift(row);
+    persistMeasurements();
+    mergeMeasurements(measurements.length ? [row, ...measurements] : [row]);
+
+    ['mThigh', 'mCalves', 'mGlutes', 'mWaist', 'mShoulders', 'mChest'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+
+    renderMeasurementsSection(client);
+
+    const btn = document.getElementById('saveMeasureBtn');
+    btn.disabled = true;
+    btn.innerText = 'Сохраняю замеры...';
+
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+          action: 'add_measurement',
+          ...row,
+          author: authorName
+        })
+      });
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(loadAll, 900);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Сохранить замеры';
+    }
+  }
+
+  async function deleteMeasurement(id, date, client) {
+    if (!confirm('Удалить запись замеров?')) return;
+    localMeasurements = localMeasurements.filter(x => x.id !== id);
+    persistMeasurements();
+    measurements = measurements.filter(x => !(x.id && id && x.id === id) && !(x.date === date && x.client === client && !id));
+    renderMeasurementsSection(client);
+
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ action: 'delete_measurement', id, date, client })
+    });
+    setTimeout(loadAll, 700);
+  }
+
+  function renderMeasurementsSection(client) {
+    const summaryEl = document.getElementById('measurementsSummaryContainer');
+    const historyEl = document.getElementById('measurementsHistoryList');
+
+    if (!client) {
+      summaryEl.innerHTML = '<div class="loader">Выбери клиента</div>';
+      historyEl.innerHTML = '';
+      return;
+    }
+
+    const clientRows = measurements
+      .filter(m => m.client === client)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (!clientRows.length) {
+      summaryEl.innerHTML = '<div class="loader">Замеров для этого клиента пока нет</div>';
+      historyEl.innerHTML = '';
+      return;
+    }
+
+    const summaryCards = MEASURE_FIELDS.map(f => {
+      const vals = clientRows.filter(r => r[f.key] !== '' && !Number.isNaN(Number(r[f.key])));
+      if (!vals.length) {
+        return `
+          <div class="stat-box">
+            <div class="stat-label">${f.label}</div>
+            <div class="stat-value">—</div>
+            <div class="stat-sub" style="color: var(--hint);">Нет данных</div>
+          </div>
+        `;
+      }
+      const first = Number(vals[0][f.key]);
+      const last = Number(vals[vals.length - 1][f.key]);
+      const diff = +(last - first).toFixed(1);
+      const sign = diff > 0 ? '+' : '';
+      const diffText = diff === 0 ? '0 см' : `${sign}${diff} см`;
+      const diffClass = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+
+      return `
+        <div class="stat-box">
+          <div class="stat-label">${f.label}</div>
+          <div class="stat-value">${last} см</div>
+          <div class="stat-sub ${diffClass}">Старт: ${first} • ${diffText}</div>
+        </div>
+      `;
+    }).join('');
+
+    summaryEl.innerHTML = `<div class="stats-grid">${summaryCards}</div>`;
+
+    const descRows = clientRows.slice().reverse();
+    historyEl.innerHTML = descRows.map(r => {
+      const parts = MEASURE_FIELDS
+        .filter(f => r[f.key] !== '' && !Number.isNaN(Number(r[f.key])))
+        .map(f => `<b>${f.label}:</b> ${r[f.key]} см`);
+
+      return `
+        <div class="item">
+          <div>
+            <div class="item-title">${r.date} <span class="badge">${r.client}</span></div>
+            <div class="item-meta">${parts.join(' • ')}</div>
+          </div>
+          <button class="del-btn" onclick="deleteMeasurement('${(r.id || '').replace(/'/g, "\\'")}', '${r.date}', '${r.client.replace(/'/g, "\\'")}')">✕</button>
+        </div>
+      `;
+    }).join('');
   }
 
   async function saveWorkoutLogs() {
