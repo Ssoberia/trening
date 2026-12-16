@@ -24,4 +24,416 @@
     .tab.active { background: var(--btn); color: var(--btn-text); }
     h2 { margin: 0 0 10px; font-size: 18px; }
     .card { background: var(--sec-bg); padding: 14px; border-radius: 14px; margin-bottom: 14px; }
-    label { display: block; font-size:
+    label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 10px; outline: none;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: var(--btn); color: var(--btn-text); font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; }
+    .hint-box {
+      font-size: 13px; color: var(--hint); background: rgba(255,255,255,0.04);
+      padding: 8px 10px; border-radius: 10px; margin-bottom: 10px; line-height: 1.4;
+    }
+    .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .chip {
+      padding: 6px 14px; border-radius: 20px; background: var(--sec-bg); color: var(--text);
+      font-size: 13px; white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--btn); color: var(--btn-text); font-weight: 600; }
+    .item {
+      background: var(--sec-bg); padding: 12px 14px; border-radius: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .item-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .item-meta { font-size: 13px; color: var(--hint); line-height: 1.4; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px;
+      background: rgba(16, 185, 129, 0.2); color: #34d399; margin-left: 6px;
+    }
+    .weight-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 8px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.18); color: #34d399;
+    }
+    .del-btn { background: none; color: #ef4444; width: auto; padding: 4px 8px; font-size: 18px; }
+    .loader { text-align: center; color: var(--hint); padding: 20px; font-size: 14px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-log" onclick="switchTab('log')">Веса по дням</div>
+    <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
+  </div>
+
+  <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ДНЯМ -->
+  <div id="view-log">
+    <h2>Записать вес за тренировку</h2>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Клиент</label>
+          <select id="logClient" onchange="onLogClientChange()"></select>
+        </div>
+        <div>
+          <label>Дата</label>
+          <input type="date" id="logDate">
+        </div>
+      </div>
+
+      <label>Упражнение из программы</label>
+      <select id="logExercise" onchange="onLogExerciseChange()"></select>
+
+      <div class="hint-box" id="progParamsHint">Выбери клиента и упражнение</div>
+
+      <div class="row">
+        <div>
+          <label>Подходы</label>
+          <input type="text" id="logSets" placeholder="3">
+        </div>
+        <div>
+          <label>Вес (кг)</label>
+          <input type="text" id="logWeight" placeholder="Напр. 15" inputmode="decimal">
+        </div>
+      </div>
+
+      <label>Заметка за день</label>
+      <input type="text" id="logNote" placeholder="Как пошло, техника, ощущения...">
+
+      <button id="saveLogBtn" onclick="saveLog()">Записать вес</button>
+    </div>
+
+    <h2>История весов</h2>
+    <div class="filter-bar" id="logFilters"></div>
+    <div id="logList"><div class="loader">Загрузка...</div></div>
+  </div>
+
+  <!-- ВКЛАДКА 2: ПРОГРАММЫ КЛИЕНТОВ -->
+  <div id="view-prog" class="hidden">
+    <h2>Добавить упражнение в программу</h2>
+    <div class="card">
+      <label>Клиент</label>
+      <input type="text" id="progClient" list="clientSuggestions" placeholder="Имя клиента">
+      <datalist id="clientSuggestions"></datalist>
+
+      <label>Упражнение</label>
+      <input type="text" id="progExercise" placeholder="Напр. Ягодичный мост в Смите">
+
+      <div class="row">
+        <div>
+          <label>Подходы</label>
+          <input type="number" id="progSets" placeholder="3" inputmode="numeric">
+        </div>
+        <div>
+          <label>Повторы / Сек</label>
+          <input type="text" id="progReps" placeholder="12 или 35 сек">
+        </div>
+        <div>
+          <label>Формат</label>
+          <select id="progFormat">
+            <option value="Классика">Классика</option>
+            <option value="Статодинамика">Статодинамика</option>
+            <option value="Круговая">Круговая</option>
+            <option value="МФР / Растяжка">МФР / Растяжка</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Заметка к программе</label>
+      <input type="text" id="progNote" placeholder="Техника, амплитуда, пауза...">
+
+      <button id="saveProgBtn" onclick="saveProgram()">Сохранить в программу</button>
+    </div>
+
+    <h2>Программы по клиентам</h2>
+    <div class="filter-bar" id="progFilters"></div>
+    <div id="progList"><div class="loader">Загрузка...</div></div>
+  </div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz1U9ReCE6qv_Aj3TYfd27_o0DRvrdLVnGr8N3ssyJE6saLeHmx6b_4QpXcdrSa6TRI/exec';
+
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  document.getElementById('logDate').valueAsDate = new Date();
+
+  let programs = [];
+  let logs = [];
+  let selectedLogClient = 'Все';
+  let selectedProgClient = 'Все';
+
+  function switchTab(tab) {
+    document.getElementById('tab-log').classList.toggle('active', tab === 'log');
+    document.getElementById('tab-prog').classList.toggle('active', tab === 'prog');
+    document.getElementById('view-log').classList.toggle('hidden', tab !== 'log');
+    document.getElementById('view-prog').classList.toggle('hidden', tab !== 'prog');
+  }
+
+  async function loadAll() {
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      programs = data.programs || [];
+      logs = (data.logs || []).reverse();
+      populateClientSelectors();
+      renderLogFilters();
+      renderLogList();
+      renderProgFilters();
+      renderProgList();
+    } catch (e) {
+      document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
+    }
+  }
+
+  function getAllClients() {
+    const set = new Set([
+      ...programs.map(p => p['Клиент']).filter(Boolean),
+      ...logs.map(l => l['Клиент']).filter(Boolean)
+    ]);
+    return [...set];
+  }
+
+  function populateClientSelectors() {
+    const clients = getAllClients();
+    document.getElementById('clientSuggestions').innerHTML =
+      clients.map(c => `<option value="${c}">`).join('');
+
+    const logClientSelect = document.getElementById('logClient');
+    const prevClient = logClientSelect.value;
+    if (!clients.length) {
+      logClientSelect.innerHTML = '<option value="">Сначала добавь программу</option>';
+      document.getElementById('logExercise').innerHTML = '';
+      document.getElementById('progParamsHint').innerText = 'Нет упражнений в программе';
+      return;
+    }
+
+    logClientSelect.innerHTML = clients.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (prevClient && clients.includes(prevClient)) {
+      logClientSelect.value = prevClient;
+    }
+    onLogClientChange();
+  }
+
+  function onLogClientChange() {
+    const client = document.getElementById('logClient').value;
+    const clientProgs = programs.filter(p => p['Клиент'] === client);
+    const exSelect = document.getElementById('logExercise');
+
+    if (!clientProgs.length) {
+      exSelect.innerHTML = '<option value="">Для этого клиента нет программы</option>';
+      document.getElementById('progParamsHint').innerText = 'Перейди во вкладку «Программы» и добавь упражнения.';
+      return;
+    }
+
+    exSelect.innerHTML = clientProgs.map(p =>
+      `<option value="${p['ID_упражнения']}">${p['Упражнение']} (${p['Формат'] || ''})</option>`
+    ).join('');
+    onLogExerciseChange();
+  }
+
+  function onLogExerciseChange() {
+    const progId = document.getElementById('logExercise').value;
+    const prog = programs.find(p => p['ID_упражнения'].toString() === progId.toString());
+    if (!prog) return;
+
+    document.getElementById('logSets').value = prog['Подходы'] || '';
+
+    const lastLog = logs.find(l =>
+      l['Клиент'] === prog['Клиент'] &&
+      (l['ID_упражнения'].toString() === prog['ID_упражнения'].toString() || l['Упражнение'] === prog['Упражнение'])
+    );
+
+    const lastWeightText = lastLog
+      ? `<br>Прошлый вес: <b>${lastLog['Вес (кг)']} кг</b> (${lastLog['Дата'] ? lastLog['Дата'].toString().split('T')[0] : ''})`
+      : '<br>Прошлых записей веса пока нет';
+
+    document.getElementById('progParamsHint').innerHTML =
+      `План: <b>${prog['Подходы']}</b> подх. × <b>${prog['Повторы / Время']}</b>` +
+      (prog['Заметка'] ? ` • <i>${prog['Заметка']}</i>` : '') +
+      lastWeightText;
+  }
+
+  async function saveProgram() {
+    const client = document.getElementById('progClient').value.trim();
+    const exercise = document.getElementById('progExercise').value.trim();
+    if (!client || !exercise) {
+      tg.showAlert('Укажи клиента и упражнение');
+      return;
+    }
+
+    const btn = document.getElementById('saveProgBtn');
+    btn.disabled = true;
+    btn.innerText = 'Сохраняю...';
+
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+          action: 'add_program',
+          client,
+          exercise,
+          sets: document.getElementById('progSets').value || '3',
+          reps: document.getElementById('progReps').value || '12',
+          format: document.getElementById('progFormat').value,
+          note: document.getElementById('progNote').value.trim()
+        })
+      });
+      document.getElementById('progExercise').value = '';
+      document.getElementById('progNote').value = '';
+      selectedProgClient = client;
+      setTimeout(loadAll, 700);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Сохранить в программу';
+    }
+  }
+
+  async function deleteProgram(id) {
+    if (!confirm('Удалить упражнение из программы?')) return;
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ action: 'delete_program', id })
+    });
+    setTimeout(loadAll, 700);
+  }
+
+  async function saveLog() {
+    const client = document.getElementById('logClient').value;
+    const progId = document.getElementById('logExercise').value;
+    const weight = document.getElementById('logWeight').value.trim();
+    const prog = programs.find(p => p['ID_упражнения'].toString() === progId.toString());
+
+    if (!client || !prog || !weight) {
+      tg.showAlert('Выбери клиента, упражнение и укажи вес');
+      return;
+    }
+
+    const btn = document.getElementById('saveLogBtn');
+    btn.disabled = true;
+    btn.innerText = 'Записываю...';
+
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+          action: 'add_log',
+          date: document.getElementById('logDate').value,
+          programId: prog['ID_упражнения'],
+          client: prog['Клиент'],
+          exercise: prog['Упражнение'],
+          sets: document.getElementById('logSets').value || prog['Подходы'],
+          weight,
+          note: document.getElementById('logNote').value.trim()
+        })
+      });
+      document.getElementById('logWeight').value = '';
+      document.getElementById('logNote').value = '';
+      selectedLogClient = client;
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(loadAll, 700);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Записать вес';
+    }
+  }
+
+  function renderLogFilters() {
+    const clients = ['Все', ...new Set(logs.map(l => l['Клиент']).filter(Boolean))];
+    document.getElementById('logFilters').innerHTML = clients.map(c =>
+      `<div class="chip ${c === selectedLogClient ? 'active' : ''}" onclick="setLogFilter('${c}')">${c}</div>`
+    ).join('');
+  }
+
+  function setLogFilter(client) {
+    selectedLogClient = client;
+    if (client !== 'Все') {
+      document.getElementById('logClient').value = client;
+      onLogClientChange();
+    }
+    renderLogFilters();
+    renderLogList();
+  }
+
+  function renderLogList() {
+    const filtered = selectedLogClient === 'Все'
+      ? logs
+      : logs.filter(l => l['Клиент'] === selectedLogClient);
+
+    const el = document.getElementById('logList');
+    if (!filtered.length) {
+      el.innerHTML = '<div class="loader">Записей пока нет</div>';
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => {
+      const d = item['Дата'] ? item['Дата'].toString().split('T')[0] : '';
+      return `
+        <div class="item">
+          <div>
+            <div class="item-title">
+              ${item['Упражнение']} <span class="weight-pill">${item['Вес (кг)']} кг</span>
+            </div>
+            <div class="item-meta">
+              <b>${item['Клиент']}</b> • ${d} • Подходы: <b>${item['Подходы']}</b>
+              ${item['Заметка дня'] ? `<br><i>${item['Заметка дня']}</i>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderProgFilters() {
+    const clients = ['Все', ...new Set(programs.map(p => p['Клиент']).filter(Boolean))];
+    document.getElementById('progFilters').innerHTML = clients.map(c =>
+      `<div class="chip ${c === selectedProgClient ? 'active' : ''}" onclick="setProgFilter('${c}')">${c}</div>`
+    ).join('');
+  }
+
+  function setProgFilter(client) {
+    selectedProgClient = client;
+    if (client !== 'Все') document.getElementById('progClient').value = client;
+    renderProgFilters();
+    renderProgList();
+  }
+
+  function renderProgList() {
+    const filtered = selectedProgClient === 'Все'
+      ? programs
+      : programs.filter(p => p['Клиент'] === selectedProgClient);
+
+    const el = document.getElementById('progList');
+    if (!filtered.length) {
+      el.innerHTML = '<div class="loader">Программ пока нет</div>';
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => `
+      <div class="item">
+        <div>
+          <div class="item-title">
+            ${item['Упражнение']} <span class="badge">${item['Формат'] || ''}</span>
+          </div>
+          <div class="item-meta">
+            <b>${item['Клиент']}</b> • ${item['Подходы']} × ${item['Повторы / Время']}
+            ${item['Заметка'] ? `<br><i>${item['Заметка']}</i>` : ''}
+          </div>
+        </div>
+        <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}')">✕</button>
+      </div>
+    `).join('');
+  }
+
+  loadAll();
+</script>
+</body>
+</html>
