@@ -15,7 +15,7 @@
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); padding-bottom: 48px; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); padding-bottom: 64px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tab {
       flex: 1; padding: 10px; text-align: center; border-radius: 12px;
@@ -36,11 +36,30 @@
       background: var(--btn); color: var(--btn-text); font-size: 15px; font-weight: 600; cursor: pointer;
     }
     button:disabled { opacity: 0.5; }
-    .hint-box {
-      font-size: 13px; color: var(--hint); background: rgba(255,255,255,0.04);
-      padding: 8px 10px; border-radius: 10px; margin-bottom: 10px; line-height: 1.4;
+    .add-row-btn {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px dashed rgba(255,255,255,0.22);
+      margin-bottom: 10px; padding: 10px; font-size: 14px;
     }
-    .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .draft-ex {
+      background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .draft-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600; color: var(--hint); margin-bottom: 8px;
+    }
+    .remove-draft-btn {
+      background: none; color: #ef4444; width: auto; padding: 2px 6px; font-size: 16px;
+    }
+    .workout-ex-card {
+      background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .workout-ex-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .workout-ex-sub { font-size: 12px; color: var(--hint); margin-bottom: 10px; line-height: 1.4; }
+    .workout-ex-card input { margin-bottom: 8px; font-size: 14px; padding: 8px 10px; }
+    .workout-ex-card .row > div input { margin-bottom: 0; }
+    .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
     .chip {
       padding: 6px 14px; border-radius: 20px; background: var(--sec-bg); color: var(--text);
       font-size: 13px; white-space: nowrap; cursor: pointer;
@@ -55,6 +74,10 @@
     .badge {
       display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px;
       background: rgba(16, 185, 129, 0.2); color: #34d399; margin-left: 6px;
+    }
+    .badge-muscle {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px;
+      background: rgba(59, 130, 246, 0.2); color: #93c5fd; margin-left: 6px;
     }
     .weight-pill {
       display: inline-block; padding: 2px 8px; border-radius: 8px; font-weight: 700;
@@ -72,8 +95,9 @@
     <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
   </div>
 
+  <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ПРОГРАММЕ -->
   <div id="view-log">
-    <h2>Записать вес за тренировку</h2>
+    <h2>Тренировка по программе</h2>
     <div class="card">
       <div class="row">
         <div>
@@ -86,26 +110,14 @@
         </div>
       </div>
 
-      <label>Упражнение из программы</label>
-      <select id="logExercise" onchange="onLogExerciseChange()"></select>
+      <label>Мышечная группа (фильтр упражнений)</label>
+      <select id="logMuscleFilter" onchange="renderWorkoutExercises()"></select>
 
-      <div class="hint-box" id="progParamsHint">Выбери клиента и упражнение</div>
-
-      <div class="row">
-        <div>
-          <label>Подходы</label>
-          <input type="text" id="logSets" placeholder="3">
-        </div>
-        <div>
-          <label>Вес (кг)</label>
-          <input type="text" id="logWeight" placeholder="Напр. 15" inputmode="decimal">
-        </div>
+      <div id="workoutExercisesContainer">
+        <div class="loader">Загрузка упражнений...</div>
       </div>
 
-      <label>Заметка за день</label>
-      <input type="text" id="logNote" placeholder="Как пошло, техника, ощущения...">
-
-      <button id="saveLogBtn" onclick="saveLog()">Записать вес</button>
+      <button id="saveLogBtn" onclick="saveWorkoutLogs()">Сохранить веса за тренировку</button>
     </div>
 
     <h2>История весов</h2>
@@ -113,49 +125,45 @@
     <div id="logList"><div class="loader">Загрузка...</div></div>
   </div>
 
+  <!-- ВКЛАДКА 2: ПРОГРАММЫ КЛИЕНТОВ -->
   <div id="view-prog" class="hidden">
-    <h2>Добавить упражнение в программу</h2>
+    <h2>Собрать программу клиенту</h2>
     <div class="card">
-      <label>Клиент</label>
-      <input type="text" id="progClient" list="clientSuggestions" placeholder="Имя клиента">
-      <datalist id="clientSuggestions"></datalist>
-
-      <label>Упражнение</label>
-      <input type="text" id="progExercise" placeholder="Напр. Ягодичный мост в Смите">
-
       <div class="row">
         <div>
-          <label>Подходы</label>
-          <input type="number" id="progSets" placeholder="3" inputmode="numeric">
+          <label>Клиент</label>
+          <input type="text" id="progClient" list="clientSuggestions" placeholder="Имя клиента">
+          <datalist id="clientSuggestions"></datalist>
         </div>
         <div>
-          <label>Повторы / Сек</label>
-          <input type="text" id="progReps" placeholder="12 или 35 сек">
-        </div>
-        <div>
-          <label>Формат</label>
-          <select id="progFormat">
-            <option value="Классика">Классика</option>
-            <option value="Статодинамика">Статодинамика</option>
-            <option value="Круговая">Круговая</option>
-            <option value="МФР / Растяжка">МФР / Растяжка</option>
-          </select>
+          <label>Мышечная группа</label>
+          <input type="text" id="progMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
+          <datalist id="muscleSuggestions">
+            <option value="Ягодицы">
+            <option value="Спина">
+            <option value="Ноги / Квадрицепс">
+            <option value="Кор / Пресс">
+            <option value="Грудь / Плечи">
+            <option value="Руки">
+            <option value="МФР / Растяжка">
+          </datalist>
         </div>
       </div>
 
-      <label>Заметка к программе</label>
-      <input type="text" id="progNote" placeholder="Техника, амплитуда, пауза...">
+      <div id="draftExercisesList"></div>
 
-      <button id="saveProgBtn" onclick="saveProgram()">Сохранить в программу</button>
+      <button type="button" class="add-row-btn" onclick="addDraftExerciseRow()">+ Добавить ещё упражнение в программу</button>
+      <button id="saveProgBtn" onclick="saveProgramBatch()">Сохранить всю программу</button>
     </div>
 
     <h2>Программы по клиентам</h2>
-    <div class="filter-bar" id="progFilters"></div>
+    <div class="filter-bar" id="progClientFilters"></div>
+    <div class="filter-bar" id="progMuscleFilters"></div>
     <div id="progList"><div class="loader">Загрузка...</div></div>
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyhw9mIX-lhzCesLqSLSuMklxNBywBuzExih2eoWsW4g9iY7576UJZjqy3vbmU85sAK/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz1U9ReCE6qv_Aj3TYfd27_o0DRvrdLVnGr8N3ssyJE6saLeHmx6b_4QpXcdrSa6TRI/exec';
 
   const tg = window.Telegram.WebApp;
   tg.expand();
@@ -170,6 +178,81 @@
   let logs = [];
   let selectedLogClient = 'Все';
   let selectedProgClient = 'Все';
+  let selectedProgMuscle = 'Все';
+  let draftCounter = 0;
+
+  function createDraftCard(indexNumber) {
+    draftCounter++;
+    const uid = draftCounter;
+    const div = document.createElement('div');
+    div.className = 'draft-ex';
+    div.dataset.draftId = uid;
+    div.innerHTML = `
+      <div class="draft-header">
+        <span class="draft-num">Упражнение #${indexNumber}</span>
+        <button type="button" class="remove-draft-btn" title="Удалить строку" onclick="removeDraftRow(${uid})">✕</button>
+      </div>
+      <label>Упражнение</label>
+      <input type="text" class="ex-name" placeholder="Напр. Ягодичный мост в Смите">
+      <div class="row">
+        <div>
+          <label>Подходы</label>
+          <input type="number" class="ex-sets" placeholder="3" value="3" inputmode="numeric">
+        </div>
+        <div>
+          <label>Повторы / Сек</label>
+          <input type="text" class="ex-reps" placeholder="12 или 35 сек">
+        </div>
+        <div>
+          <label>Формат</label>
+          <select class="ex-format">
+            <option value="Классика">Классика</option>
+            <option value="Статодинамика">Статодинамика</option>
+            <option value="Круговая">Круговая</option>
+            <option value="МФР / Растяжка">МФР / Растяжка</option>
+          </select>
+        </div>
+      </div>
+      <label>Заметка к упражнению</label>
+      <input type="text" class="ex-note" placeholder="Техника, амплитуда, пауза...">
+    `;
+    return div;
+  }
+
+  function renumberDraftCards() {
+    const cards = document.querySelectorAll('#draftExercisesList .draft-ex');
+    cards.forEach((card, idx) => {
+      const label = card.querySelector('.draft-num');
+      if (label) label.innerText = `Упражнение #${idx + 1}`;
+    });
+  }
+
+  function addDraftExerciseRow() {
+    const container = document.getElementById('draftExercisesList');
+    const nextNum = container.querySelectorAll('.draft-ex').length + 1;
+    container.appendChild(createDraftCard(nextNum));
+  }
+
+  function removeDraftRow(uid) {
+    const container = document.getElementById('draftExercisesList');
+    const cards = container.querySelectorAll('.draft-ex');
+    if (cards.length <= 1) {
+      tg.showAlert('В программе должно остаться хотя бы одно упражнение');
+      return;
+    }
+    const target = container.querySelector(`[data-draft-id="${uid}"]`);
+    if (target) target.remove();
+    renumberDraftCards();
+  }
+
+  function resetDraftForm() {
+    const container = document.getElementById('draftExercisesList');
+    container.innerHTML = '';
+    draftCounter = 0;
+    container.appendChild(createDraftCard(1));
+  }
+
+  resetDraftForm();
 
   function switchTab(tab) {
     document.getElementById('tab-log').classList.toggle('active', tab === 'log');
@@ -190,6 +273,7 @@
       renderProgFilters();
       renderProgList();
     } catch (e) {
+      document.getElementById('workoutExercisesContainer').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
       document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
     }
   }
@@ -211,8 +295,9 @@
     const prevClient = logClientSelect.value;
     if (!clients.length) {
       logClientSelect.innerHTML = '<option value="">Сначала добавь программу</option>';
-      document.getElementById('logExercise').innerHTML = '';
-      document.getElementById('progParamsHint').innerText = 'Нет упражнений в программе';
+      document.getElementById('logMuscleFilter').innerHTML = '<option value="Все">Все</option>';
+      document.getElementById('workoutExercisesContainer').innerHTML =
+        '<div class="loader">Перейди во вкладку «Программы» и составь программу клиенту.</div>';
       return;
     }
 
@@ -226,75 +311,198 @@
   function onLogClientChange() {
     const client = document.getElementById('logClient').value;
     const clientProgs = programs.filter(p => p['Клиент'] === client);
-    const exSelect = document.getElementById('logExercise');
+    const muscleSelect = document.getElementById('logMuscleFilter');
 
     if (!clientProgs.length) {
-      exSelect.innerHTML = '<option value="">Для этого клиента нет программы</option>';
-      document.getElementById('progParamsHint').innerText = 'Перейди во вкладку «Программы» и добавь упражнения.';
+      muscleSelect.innerHTML = '<option value="Все">Все</option>';
+      document.getElementById('workoutExercisesContainer').innerHTML =
+        '<div class="loader">Для этого клиента пока нет упражнений в программе.</div>';
       return;
     }
 
-    exSelect.innerHTML = clientProgs.map(p =>
-      `<option value="${p['ID_упражнения']}">${p['Упражнение']} (${p['Формат'] || ''})</option>`
-    ).join('');
-    onLogExerciseChange();
+    const muscles = ['Все', ...new Set(clientProgs.map(p => p['Мышечная группа'] || 'Общее').filter(Boolean))];
+    const prevMuscle = muscleSelect.value;
+    muscleSelect.innerHTML = muscles.map(m => `<option value="${m}">${m}</option>`).join('');
+    if (prevMuscle && muscles.includes(prevMuscle)) {
+      muscleSelect.value = prevMuscle;
+    }
+
+    renderWorkoutExercises();
   }
 
-  function onLogExerciseChange() {
-    const progId = document.getElementById('logExercise').value;
-    const prog = programs.find(p => p['ID_упражнения'].toString() === progId.toString());
-    if (!prog) return;
-
-    document.getElementById('logSets').value = prog['Подходы'] || '';
-
-    const lastLog = logs.find(l =>
+  function getLastLogForProgram(prog) {
+    return logs.find(l =>
       l['Клиент'] === prog['Клиент'] &&
-      (l['ID_упражнения'].toString() === prog['ID_упражнения'].toString() || l['Упражнение'] === prog['Упражнение'])
+      (
+        (prog['ID_упражнения'] && l['ID_упражнения'] && l['ID_упражнения'].toString() === prog['ID_упражнения'].toString()) ||
+        l['Упражнение'] === prog['Упражнение']
+      )
     );
-
-    const lastWeightText = lastLog
-      ? `<br>Прошлый вес: <b>${lastLog['Вес (кг)']} кг</b> (${lastLog['Дата'] ? lastLog['Дата'].toString().split('T')[0] : ''})`
-      : '<br>Прошлых записей веса пока нет';
-
-    document.getElementById('progParamsHint').innerHTML =
-      `План: <b>${prog['Подходы']}</b> подх. × <b>${prog['Повторы / Время']}</b>` +
-      (prog['Заметка'] ? ` • <i>${prog['Заметка']}</i>` : '') +
-      lastWeightText;
   }
 
-  async function saveProgram() {
+  function renderWorkoutExercises() {
+    const client = document.getElementById('logClient').value;
+    const muscle = document.getElementById('logMuscleFilter').value;
+    const container = document.getElementById('workoutExercisesContainer');
+
+    const filteredProgs = programs.filter(p => {
+      if (p['Клиент'] !== client) return false;
+      const m = p['Мышечная группа'] || 'Общее';
+      return muscle === 'Все' || m === muscle;
+    });
+
+    if (!filteredProgs.length) {
+      container.innerHTML = '<div class="loader">В этой мышечной группе упражнений нет.</div>';
+      return;
+    }
+
+    container.innerHTML = filteredProgs.map((prog, idx) => {
+      const lastLog = getLastLogForProgram(prog);
+      const lastWeightInfo = lastLog
+        ? ` • Прошлый вес: <b>${lastLog['Вес (кг)']} кг</b> (${lastLog['Дата'] ? lastLog['Дата'].toString().split('T')[0] : ''})`
+        : ' • Прошлых записей нет';
+
+      return `
+        <div class="workout-ex-card"
+             data-prog-id="${prog['ID_упражнения'] || ''}"
+             data-client="${prog['Клиент'] || ''}"
+             data-exercise="${prog['Упражнение'] || ''}"
+             data-default-sets="${prog['Подходы'] || '3'}">
+          <div class="workout-ex-title">
+            ${idx + 1}. ${prog['Упражнение']}
+            <span class="badge-muscle">${prog['Мышечная группа'] || 'Общее'}</span>
+          </div>
+          <div class="workout-ex-sub">
+            План: <b>${prog['Подходы']}</b> × <b>${prog['Повторы / Время']}</b>
+            ${prog['Формат'] ? ` (${prog['Формат']})` : ''}${lastWeightInfo}
+            ${prog['Заметка'] ? `<br><i>${prog['Заметка']}</i>` : ''}
+          </div>
+          <div class="row">
+            <div>
+              <label>Подходы</label>
+              <input type="text" class="w-sets" value="${prog['Подходы'] || '3'}">
+            </div>
+            <div>
+              <label>Вес (кг)</label>
+              <input type="text" class="w-weight" placeholder="${lastLog ? 'Прошлый: ' + lastLog['Вес (кг)'] : 'Напр. 15'}" inputmode="decimal">
+            </div>
+          </div>
+          <label style="margin-top: 6px;">Заметка за день</label>
+          <input type="text" class="w-note" placeholder="Как прошло упражнение...">
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function saveWorkoutLogs() {
+    const client = document.getElementById('logClient').value;
+    const date = document.getElementById('logDate').value;
+    const cards = [...document.querySelectorAll('#workoutExercisesContainer .workout-ex-card')];
+
+    const entries = [];
+    for (const card of cards) {
+      const weight = card.querySelector('.w-weight').value.trim();
+      if (!weight) continue;
+      entries.push({
+        action: 'add_log',
+        date,
+        programId: card.dataset.progId,
+        client: card.dataset.client || client,
+        exercise: card.dataset.exercise,
+        sets: card.querySelector('.w-sets').value.trim() || card.dataset.defaultSets || '3',
+        weight,
+        note: card.querySelector('.w-note').value.trim(),
+        author: authorName
+      });
+    }
+
+    if (!entries.length) {
+      tg.showAlert('Введи вес хотя бы по одному упражнению');
+      return;
+    }
+
+    const btn = document.getElementById('saveLogBtn');
+    btn.disabled = true;
+    btn.innerText = `Записываю (${entries.length})...`;
+
+    try {
+      for (let i = 0; i < entries.length; i++) {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: JSON.stringify(entries[i])
+        });
+        if (i < entries.length - 1) {
+          await new Promise(r => setTimeout(r, 120));
+        }
+      }
+
+      selectedLogClient = client;
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(loadAll, 900);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Сохранить веса за тренировку';
+    }
+  }
+
+  async function saveProgramBatch() {
     const client = document.getElementById('progClient').value.trim();
-    const exercise = document.getElementById('progExercise').value.trim();
-    if (!client || !exercise) {
-      tg.showAlert('Укажи клиента и упражнение');
+    const muscleGroup = document.getElementById('progMuscle').value.trim() || 'Общее';
+
+    if (!client) {
+      tg.showAlert('Укажи имя клиента');
+      return;
+    }
+
+    const cards = [...document.querySelectorAll('#draftExercisesList .draft-ex')];
+    const itemsToSave = [];
+
+    for (const card of cards) {
+      const exercise = card.querySelector('.ex-name').value.trim();
+      if (!exercise) continue;
+      itemsToSave.push({
+        client,
+        exercise,
+        sets: card.querySelector('.ex-sets').value || '3',
+        reps: card.querySelector('.ex-reps').value.trim() || '12',
+        format: card.querySelector('.ex-format').value,
+        note: card.querySelector('.ex-note').value.trim(),
+        muscleGroup
+      });
+    }
+
+    if (!itemsToSave.length) {
+      tg.showAlert('Введи хотя бы одно упражнение');
       return;
     }
 
     const btn = document.getElementById('saveProgBtn');
     btn.disabled = true;
-    btn.innerText = 'Сохраняю...';
+    btn.innerText = `Сохраняю (${itemsToSave.length})...`;
 
     try {
-      await fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        body: JSON.stringify({
-          action: 'add_program',
-          client,
-          exercise,
-          sets: document.getElementById('progSets').value || '3',
-          reps: document.getElementById('progReps').value || '12',
-          format: document.getElementById('progFormat').value,
-          note: document.getElementById('progNote').value.trim()
-        })
-      });
-      document.getElementById('progExercise').value = '';
-      document.getElementById('progNote').value = '';
+      for (let i = 0; i < itemsToSave.length; i++) {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: JSON.stringify({
+            action: 'add_program',
+            ...itemsToSave[i]
+          })
+        });
+        if (i < itemsToSave.length - 1) {
+          await new Promise(r => setTimeout(r, 120));
+        }
+      }
+
+      resetDraftForm();
       selectedProgClient = client;
-      setTimeout(loadAll, 700);
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(loadAll, 900);
     } finally {
       btn.disabled = false;
-      btn.innerText = 'Сохранить в программу';
+      btn.innerText = 'Сохранить всю программу';
     }
   }
 
@@ -306,48 +514,6 @@
       body: JSON.stringify({ action: 'delete_program', id })
     });
     setTimeout(loadAll, 700);
-  }
-
-  async function saveLog() {
-    const client = document.getElementById('logClient').value;
-    const progId = document.getElementById('logExercise').value;
-    const weight = document.getElementById('logWeight').value.trim();
-    const prog = programs.find(p => p['ID_упражнения'].toString() === progId.toString());
-
-    if (!client || !prog || !weight) {
-      tg.showAlert('Выбери клиента, упражнение и укажи вес');
-      return;
-    }
-
-    const btn = document.getElementById('saveLogBtn');
-    btn.disabled = true;
-    btn.innerText = 'Записываю...';
-
-    try {
-      await fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        body: JSON.stringify({
-          action: 'add_log',
-          date: document.getElementById('logDate').value,
-          programId: prog['ID_упражнения'],
-          client: prog['Клиент'],
-          exercise: prog['Упражнение'],
-          sets: document.getElementById('logSets').value || prog['Подходы'],
-          weight,
-          note: document.getElementById('logNote').value.trim(),
-          author: authorName
-        })
-      });
-      document.getElementById('logWeight').value = '';
-      document.getElementById('logNote').value = '';
-      selectedLogClient = client;
-      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      setTimeout(loadAll, 700);
-    } finally {
-      btn.disabled = false;
-      btn.innerText = 'Записать вес';
-    }
   }
 
   function renderLogFilters() {
@@ -399,22 +565,42 @@
 
   function renderProgFilters() {
     const clients = ['Все', ...new Set(programs.map(p => p['Клиент']).filter(Boolean))];
-    document.getElementById('progFilters').innerHTML = clients.map(c =>
-      `<div class="chip ${c === selectedProgClient ? 'active' : ''}" onclick="setProgFilter('${c}')">${c}</div>`
+    document.getElementById('progClientFilters').innerHTML = clients.map(c =>
+      `<div class="chip ${c === selectedProgClient ? 'active' : ''}" onclick="setProgClientFilter('${c}')">${c}</div>`
+    ).join('');
+
+    const baseProgs = selectedProgClient === 'Все'
+      ? programs
+      : programs.filter(p => p['Клиент'] === selectedProgClient);
+    const muscles = ['Все', ...new Set(baseProgs.map(p => p['Мышечная группа'] || 'Общее').filter(Boolean))];
+    if (!muscles.includes(selectedProgMuscle)) selectedProgMuscle = 'Все';
+
+    document.getElementById('progMuscleFilters').innerHTML = muscles.map(m =>
+      `<div class="chip ${m === selectedProgMuscle ? 'active' : ''}" onclick="setProgMuscleFilter('${m}')">${m}</div>`
     ).join('');
   }
 
-  function setProgFilter(client) {
+  function setProgClientFilter(client) {
     selectedProgClient = client;
     if (client !== 'Все') document.getElementById('progClient').value = client;
     renderProgFilters();
     renderProgList();
   }
 
+  function setProgMuscleFilter(muscle) {
+    selectedProgMuscle = muscle;
+    if (muscle !== 'Все') document.getElementById('progMuscle').value = muscle;
+    renderProgFilters();
+    renderProgList();
+  }
+
   function renderProgList() {
-    const filtered = selectedProgClient === 'Все'
-      ? programs
-      : programs.filter(p => p['Клиент'] === selectedProgClient);
+    const filtered = programs.filter(p => {
+      const matchClient = selectedProgClient === 'Все' || p['Клиент'] === selectedProgClient;
+      const m = p['Мышечная группа'] || 'Общее';
+      const matchMuscle = selectedProgMuscle === 'Все' || m === selectedProgMuscle;
+      return matchClient && matchMuscle;
+    });
 
     const el = document.getElementById('progList');
     if (!filtered.length) {
@@ -426,7 +612,9 @@
       <div class="item">
         <div>
           <div class="item-title">
-            ${item['Упражнение']} <span class="badge">${item['Формат'] || ''}</span>
+            ${item['Упражнение']}
+            <span class="badge-muscle">${item['Мышечная группа'] || 'Общее'}</span>
+            ${item['Формат'] ? `<span class="badge">${item['Формат']}</span>` : ''}
           </div>
           <div class="item-meta">
             <b>${item['Клиент']}</b> • ${item['Подходы']} × ${item['Повторы / Время']}
