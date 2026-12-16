@@ -69,18 +69,20 @@
       gap: 6px;
     }
 
-    .app-user {
+    .trainer-switch-btn {
+      width: auto;
+      padding: 5px 10px;
       font-size: 12px;
       font-weight: 700;
       color: #b53d6c;
       background: var(--accent-soft);
       border: 1px solid var(--border);
-      padding: 5px 10px;
       border-radius: 999px;
-      max-width: 145px;
+      max-width: 150px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      box-shadow: none;
     }
 
     .refresh-btn {
@@ -640,6 +642,17 @@
       margin-left: 5px;
     }
 
+    .badge-day {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: #b53d6c;
+      margin-left: 5px;
+    }
+
     .weight-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -681,217 +694,240 @@
       <div class="app-title">Дневник тренера</div>
     </div>
     <div class="header-actions">
-      <div class="app-user" id="headerAuthor">Команда</div>
+      <button type="button" class="trainer-switch-btn" id="trainerProfileBtn" onclick="openTrainerSetup()" title="Страница тренера">Тренер</button>
       <button type="button" class="refresh-btn" onclick="loadAll()" title="Синхронизировать с таблицей">↻</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" id="tab-log" onclick="switchTab('log')">Веса</div>
-    <div class="tab" id="tab-clients" onclick="switchTab('clients')">Клиенты</div>
-    <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
-    <div class="tab" id="tab-progress" onclick="switchTab('progress')">Прогресс</div>
-    <div class="tab" id="tab-lib" onclick="switchTab('lib')">База упр.</div>
+  <!-- ЭКРАН ЛИЧНОЙ СТРАНИЦЫ ТРЕНЕРА -->
+  <div id="trainerSetupCard" class="card hidden">
+    <h2>Личная страница тренера</h2>
+    <div class="item-meta" style="margin-bottom: 10px;">
+      У каждого тренера свой профиль и свои клиенты, программы, замеры и база упражнений — чужие данные не смешиваются и не показываются.
+    </div>
+    <label>Имя или ID тренера</label>
+    <input type="text" id="trainerNameInput" placeholder="Напр. Валерия / тренер_1">
+    <button type="button" onclick="saveTrainerProfile()">Открыть мою страницу</button>
   </div>
 
-  <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ПРОГРАММЕ -->
-  <div id="view-log">
-    <h2>Тренировка по программе</h2>
-    <div class="card">
-      <div class="row">
-        <div>
-          <label>Клиент</label>
-          <select id="logClient" onchange="onLogClientChange()"></select>
-        </div>
-        <div>
-          <label>Дата</label>
-          <input type="date" id="logDate">
-        </div>
-      </div>
-
-      <label>Мышечная группа</label>
-      <select id="logMuscleFilter" onchange="renderWorkoutExercises()"></select>
-
-      <div id="workoutExercisesContainer">
-        <div class="loader">Загрузка упражнений...</div>
-      </div>
-
-      <button id="saveLogBtn" onclick="saveWorkoutLogs()">Сохранить веса за тренировку</button>
+  <div id="mainAppContainer">
+    <div class="tabs">
+      <div class="tab active" id="tab-log" onclick="switchTab('log')">Веса</div>
+      <div class="tab" id="tab-clients" onclick="switchTab('clients')">Клиенты</div>
+      <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
+      <div class="tab" id="tab-progress" onclick="switchTab('progress')">Прогресс</div>
+      <div class="tab" id="tab-lib" onclick="switchTab('lib')">База упр.</div>
     </div>
 
-    <h2>История весов</h2>
-    <div class="filter-bar" id="logFilters"></div>
-    <div id="logList"><div class="loader">Загрузка...</div></div>
-  </div>
+    <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ПРОГРАММЕ -->
+    <div id="view-log">
+      <h2>Тренировка по программе</h2>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Клиент</label>
+            <select id="logClient" onchange="onLogClientChange()"></select>
+          </div>
+          <div>
+            <label>Дата</label>
+            <input type="date" id="logDate" onchange="syncDayFilterFromDate()">
+          </div>
+        </div>
 
-  <!-- ВКЛАДКА 2: КАРТОЧКИ КЛИЕНТОВ -->
-  <div id="view-clients" class="hidden">
-    <h2>Карточки клиентов</h2>
-    <div class="card">
-      <label>Выбери карточку клиента</label>
-      <div class="client-cards-grid" id="clientCardsGrid">
-        <div class="loader">Загрузка клиентов...</div>
+        <div class="row">
+          <div>
+            <label>День недели</label>
+            <select id="logDayFilter" onchange="renderWorkoutExercises()">
+              <option value="Все">Все дни</option>
+              <option value="Понедельник">Понедельник</option>
+              <option value="Вторник">Вторник</option>
+              <option value="Среда">Среда</option>
+              <option value="Четверг">Четверг</option>
+              <option value="Пятница">Пятница</option>
+              <option value="Суббота">Суббота</option>
+              <option value="Воскресенье">Воскресенье</option>
+            </select>
+          </div>
+          <div>
+            <label>Мышечная группа</label>
+            <select id="logMuscleFilter" onchange="renderWorkoutExercises()"></select>
+          </div>
+        </div>
+
+        <div id="workoutExercisesContainer">
+          <div class="loader">Загрузка упражнений...</div>
+        </div>
+
+        <button id="saveLogBtn" onclick="saveWorkoutLogs()">Сохранить веса за тренировку</button>
       </div>
 
-      <div id="selectedClientProfile" class="hidden">
-        <h2 id="profileClientTitle">Клиент</h2>
-        <div class="sub-tabs">
-          <div class="sub-tab active" id="subtab-program" onclick="switchClientSubtab('program')">Программа</div>
-          <div class="sub-tab" id="subtab-weights" onclick="switchClientSubtab('weights')">Веса и прогресс</div>
-          <div class="sub-tab" id="subtab-measures" onclick="switchClientSubtab('measures')">Замеры</div>
-        </div>
-        <div id="clientSubtabContent"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ВКЛАДКА 3: ПРОГРАММЫ КЛИЕНТОВ -->
-  <div id="view-prog" class="hidden">
-    <h2>Собрать программу клиенту</h2>
-    <div class="card">
-      <div class="row">
-        <div>
-          <label>Клиент</label>
-          <input type="text" id="progClient" list="clientSuggestions" placeholder="Имя клиента">
-          <datalist id="clientSuggestions"></datalist>
-        </div>
-        <div>
-          <label>Мышечная группа</label>
-          <input type="text" id="progMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
-          <datalist id="muscleSuggestions">
-            <option value="Ягодицы">
-            <option value="Спина">
-            <option value="Ноги / Квадрицепс">
-            <option value="Кор / Пресс">
-            <option value="Грудь / Плечи">
-            <option value="Руки">
-            <option value="МФР / Растяжка">
-          </datalist>
-        </div>
-      </div>
-
-      <div id="draftExercisesList"></div>
-
-      <button type="button" class="add-row-btn" onclick="addDraftExerciseRow()">+ Добавить ещё упражнение в программу</button>
-      <button id="saveProgBtn" onclick="saveProgramBatch()">Сохранить всю программу</button>
+      <h2>История весов</h2>
+      <div class="filter-bar" id="logFilters"></div>
+      <div id="logList"><div class="loader">Загрузка...</div></div>
     </div>
 
-    <h2>Программы по клиентам</h2>
-    <div class="filter-bar" id="progClientFilters"></div>
-    <div class="filter-bar" id="progMuscleFilters"></div>
-    <div id="progList"><div class="loader">Загрузка...</div></div>
-  </div>
-
-  <!-- ВКЛАДКА 4: ПРОГРЕСС ПО УПРАЖНЕНИЯМ И ЗАМЕРЫ ТЕЛА -->
-  <div id="view-progress" class="hidden">
-    <h2>Прогресс весов</h2>
-    <div class="card">
-      <div class="row">
-        <div>
-          <label>Клиент</label>
-          <select id="progressClient" onchange="onProgressClientChange()"></select>
+    <!-- ВКЛАДКА 2: КАРТОЧКИ КЛИЕНТОВ -->
+    <div id="view-clients" class="hidden">
+      <h2>Карточки клиентов</h2>
+      <div class="card">
+        <label>Выбери карточку клиента</label>
+        <div class="client-cards-grid" id="clientCardsGrid">
+          <div class="loader">Загрузка клиентов...</div>
         </div>
-        <div>
-          <label>Упражнение</label>
-          <select id="progressExercise" onchange="renderProgressReport()"></select>
-        </div>
-      </div>
 
-      <div id="progressReportContainer">
-        <div class="loader">Выбери клиента и упражнение</div>
+        <div id="selectedClientProfile" class="hidden">
+          <h2 id="profileClientTitle">Клиент</h2>
+          <div class="sub-tabs">
+            <div class="sub-tab active" id="subtab-program" onclick="switchClientSubtab('program')">Программа</div>
+            <div class="sub-tab" id="subtab-weights" onclick="switchClientSubtab('weights')">Веса и прогресс</div>
+            <div class="sub-tab" id="subtab-measures" onclick="switchClientSubtab('measures')">Замеры</div>
+          </div>
+          <div id="clientSubtabContent"></div>
+        </div>
       </div>
     </div>
 
-    <h2>Замеры тела (см)</h2>
-    <div class="card">
-      <div class="row">
-        <div>
-          <label>Дата замера</label>
-          <input type="date" id="measureDate">
-        </div>
-        <div>
-          <label>Клиент</label>
-          <input type="text" id="measureClientDisplay" readonly>
-        </div>
+    <!-- ВКЛАДКА 3: ПРОГРАММЫ КЛИЕНТОВ -->
+    <div id="view-prog" class="hidden">
+      <h2>Собрать программу клиенту</h2>
+      <div class="card">
+        <label>Клиент</label>
+        <input type="text" id="progClient" list="clientSuggestions" placeholder="Имя клиента">
+        <datalist id="clientSuggestions"></datalist>
+
+        <datalist id="muscleSuggestions">
+          <option value="Ягодицы">
+          <option value="Спина">
+          <option value="Ноги / Квадрицепс">
+          <option value="Кор / Пресс">
+          <option value="Грудь / Плечи">
+          <option value="Руки">
+          <option value="МФР / Растяжка">
+        </datalist>
+
+        <div id="draftExercisesList"></div>
+
+        <button type="button" class="add-row-btn" onclick="addDraftExerciseRow()">+ Добавить ещё упражнение в программу</button>
+        <button id="saveProgBtn" onclick="saveProgramBatch()">Сохранить всю программу</button>
       </div>
 
-      <div class="measures-grid">
-        <div>
-          <label>Бедро (см)</label>
-          <input type="number" step="0.1" id="mThigh" placeholder="Напр. 56" inputmode="decimal">
-        </div>
-        <div>
-          <label>Икры (см)</label>
-          <input type="number" step="0.1" id="mCalves" placeholder="Напр. 36" inputmode="decimal">
-        </div>
-        <div>
-          <label>Ягодицы (см)</label>
-          <input type="number" step="0.1" id="mGlutes" placeholder="Напр. 98" inputmode="decimal">
-        </div>
-        <div>
-          <label>Талия (см)</label>
-          <input type="number" step="0.1" id="mWaist" placeholder="Напр. 66" inputmode="decimal">
-        </div>
-        <div>
-          <label>Плечи (см)</label>
-          <input type="number" step="0.1" id="mShoulders" placeholder="Напр. 96" inputmode="decimal">
-        </div>
-        <div>
-          <label>Грудь (см)</label>
-          <input type="number" step="0.1" id="mChest" placeholder="Напр. 88" inputmode="decimal">
-        </div>
-      </div>
-
-      <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры в таблицу</button>
-
-      <h3>Сравнение любых двух дат замеров</h3>
-      <div class="row">
-        <div>
-          <label>Дата А (ранняя / база)</label>
-          <select id="measureDateA" onchange="renderCustomDateComparison()"></select>
-        </div>
-        <div>
-          <label>Дата Б (поздняя / цель)</label>
-          <select id="measureDateB" onchange="renderCustomDateComparison()"></select>
-        </div>
-      </div>
-      <div id="measurementsCompareContainer">
-        <div class="loader">Нужно минимум 2 замера для сравнения дат</div>
-      </div>
-
-      <h3>Динамика от старта</h3>
-      <div id="measurementsSummaryContainer">
-        <div class="loader">Замеров пока нет</div>
-      </div>
+      <h2>Программы по дням недели и клиентам</h2>
+      <div class="filter-bar" id="progClientFilters"></div>
+      <div class="filter-bar" id="progDayFilters"></div>
+      <div class="filter-bar" id="progMuscleFilters"></div>
+      <div id="progList"><div class="loader">Загрузка...</div></div>
     </div>
 
-    <h3>История замеров</h3>
-    <div id="measurementsHistoryList"></div>
-  </div>
+    <!-- ВКЛАДКА 4: ПРОГРЕСС ПО УПРАЖНЕНИЯМ И ЗАМЕРЫ ТЕЛА -->
+    <div id="view-progress" class="hidden">
+      <h2>Прогресс весов</h2>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Клиент</label>
+            <select id="progressClient" onchange="onProgressClientChange()"></select>
+          </div>
+          <div>
+            <label>Упражнение</label>
+            <select id="progressExercise" onchange="renderProgressReport()"></select>
+          </div>
+        </div>
 
-  <!-- ВКЛАДКА 5: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
-  <div id="view-lib" class="hidden">
-    <h2>Добавить упражнения в общую базу</h2>
-    <div class="card">
-      <label>Мышечная группа для этих упражнений</label>
-      <input type="text" id="libMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
+        <div id="progressReportContainer">
+          <div class="loader">Выбери клиента и упражнение</div>
+        </div>
+      </div>
 
-      <label>Список упражнений (каждое с новой строки)</label>
-      <textarea id="libBulkInput" placeholder="Ягодичный мост в Смите&#10;Румынская тяга с гантелями&#10;Отведение ноги в кроссовере&#10;Гиперэкстензия"></textarea>
+      <h2>Замеры тела (см)</h2>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Дата замера</label>
+            <input type="date" id="measureDate">
+          </div>
+          <div>
+            <label>Клиент</label>
+            <input type="text" id="measureClientDisplay" readonly>
+          </div>
+        </div>
 
-      <button onclick="addBulkExercisesToLibrary()">Сохранить в общую базу</button>
+        <div class="measures-grid">
+          <div>
+            <label>Бедро (см)</label>
+            <input type="number" step="0.1" id="mThigh" placeholder="Напр. 56" inputmode="decimal">
+          </div>
+          <div>
+            <label>Икры (см)</label>
+            <input type="number" step="0.1" id="mCalves" placeholder="Напр. 36" inputmode="decimal">
+          </div>
+          <div>
+            <label>Ягодицы (см)</label>
+            <input type="number" step="0.1" id="mGlutes" placeholder="Напр. 98" inputmode="decimal">
+          </div>
+          <div>
+            <label>Талия (см)</label>
+            <input type="number" step="0.1" id="mWaist" placeholder="Напр. 66" inputmode="decimal">
+          </div>
+          <div>
+            <label>Плечи (см)</label>
+            <input type="number" step="0.1" id="mShoulders" placeholder="Напр. 96" inputmode="decimal">
+          </div>
+          <div>
+            <label>Грудь (см)</label>
+            <input type="number" step="0.1" id="mChest" placeholder="Напр. 88" inputmode="decimal">
+          </div>
+        </div>
+
+        <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры в таблицу</button>
+
+        <h3>Сравнение любых двух дат замеров</h3>
+        <div class="row">
+          <div>
+            <label>Дата А (ранняя / база)</label>
+            <select id="measureDateA" onchange="renderCustomDateComparison()"></select>
+          </div>
+          <div>
+            <label>Дата Б (поздняя / цель)</label>
+            <select id="measureDateB" onchange="renderCustomDateComparison()"></select>
+          </div>
+        </div>
+        <div id="measurementsCompareContainer">
+          <div class="loader">Нужно минимум 2 замера для сравнения дат</div>
+        </div>
+
+        <h3>Динамика от старта</h3>
+        <div id="measurementsSummaryContainer">
+          <div class="loader">Замеров пока нет</div>
+        </div>
+      </div>
+
+      <h3>История замеров</h3>
+      <div id="measurementsHistoryList"></div>
     </div>
 
-    <h2>Общая база упражнений (<span id="libCount">0</span>)</h2>
-    <input type="text" id="libSearch" oninput="renderLibrary()" placeholder="Поиск по названию упражнения...">
-    <div class="filter-bar" id="libMuscleFilters"></div>
-    <div id="libList"></div>
+    <!-- ВКЛАДКА 5: БАЗА УПРАЖНЕНИЙ ТРЕНЕРА -->
+    <div id="view-lib" class="hidden">
+      <h2>Добавить упражнения в мою базу</h2>
+      <div class="card">
+        <label>Мышечная группа для этих упражнений</label>
+        <input type="text" id="libMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
+
+        <label>Список упражнений (каждое с новой строки)</label>
+        <textarea id="libBulkInput" placeholder="Ягодичный мост в Смите&#10;Румынская тяга с гантелями&#10;Отведение ноги в кроссовере&#10;Гиперэкстензия"></textarea>
+
+        <button onclick="addBulkExercisesToLibrary()">Сохранить в мою базу</button>
+      </div>
+
+      <h2>Моя база упражнений (<span id="libCount">0</span>)</h2>
+      <input type="text" id="libSearch" oninput="renderLibrary()" placeholder="Поиск по названию упражнения...">
+      <div class="filter-bar" id="libMuscleFilters"></div>
+      <div id="libList"></div>
+    </div>
   </div>
 
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbx8CB-2eqDMRB6BX1KtqtJ1zWIp2TQ9Udnpd58ReXeWxfHJoxYEdEukbhTNX-liAWQJ/exec';
-  const STORAGE_LIB_KEY = 'trainer_exercise_library_v1';
-  const STORAGE_MEAS_KEY = 'trainer_body_measurements_v1';
+  const DAYS_OF_WEEK = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
   const MEASURE_FIELDS = [
     { key: 'thigh', label: 'Бедро', field: 'Бедро (см)' },
@@ -908,62 +944,161 @@
   document.getElementById('measureDate').valueAsDate = new Date();
 
   const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const authorName = tgUser
+  const tgDefaultName = tgUser
     ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') + (tgUser.username ? ` (@${tgUser.username})` : '')
-    : 'Команда';
-  document.getElementById('headerAuthor').innerText = tgUser ? (tgUser.first_name || authorName) : 'Команда';
+    : '';
+
+  const TRAINER_STORAGE_KEY = 'trainer_active_profile_v1';
+  let activeTrainer = '';
+  try {
+    activeTrainer = (localStorage.getItem(TRAINER_STORAGE_KEY) || '').trim();
+  } catch (e) {
+    activeTrainer = '';
+  }
+  if (!activeTrainer) {
+    activeTrainer = tgDefaultName || 'Тренер_1';
+  }
+
+  function getTrainerKey() {
+    return encodeURIComponent(activeTrainer.toLowerCase().replace(/[^a-z0-9а-яё_-]+/gi, '_'));
+  }
+
+  function storageLibKey() {
+    return `trainer_lib_${getTrainerKey()}`;
+  }
+
+  function storageMeasKey() {
+    return `trainer_meas_${getTrainerKey()}`;
+  }
+
+  function updateTrainerHeader() {
+    document.getElementById('trainerProfileBtn').innerText = `👤 ${activeTrainer}`;
+    document.getElementById('trainerNameInput').value = activeTrainer;
+  }
+
+  function openTrainerSetup() {
+    document.getElementById('trainerNameInput').value = activeTrainer;
+    document.getElementById('trainerSetupCard').classList.toggle('hidden');
+  }
+
+  function saveTrainerProfile() {
+    const val = document.getElementById('trainerNameInput').value.trim();
+    if (!val) {
+      tg.showAlert('Укажи имя или ID тренера');
+      return;
+    }
+    activeTrainer = val;
+    try {
+      localStorage.setItem(TRAINER_STORAGE_KEY, activeTrainer);
+    } catch (e) {}
+
+    loadLocalTrainerCaches();
+    updateTrainerHeader();
+    document.getElementById('trainerSetupCard').classList.add('hidden');
+    selectedLogClient = 'Все';
+    selectedProgClient = 'Все';
+    selectedProgDay = 'Все';
+    selectedProgMuscle = 'Все';
+    selectedLibMuscle = 'Все';
+    selectedProfileClient = '';
+    resetDraftForm();
+    loadAll();
+  }
+
+  function getDayNameFromDateStr(dateStr) {
+    if (!dateStr) return 'Понедельник';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return 'Понедельник';
+    const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const idx = dt.getDay();
+    const map = [6, 0, 1, 2, 3, 4, 5];
+    return DAYS_OF_WEEK[map[idx]] || 'Понедельник';
+  }
+
+  function syncDayFilterFromDate() {
+    const dateVal = document.getElementById('logDate').value;
+    if (!dateVal) return;
+    const dayName = getDayNameFromDateStr(dateVal);
+    const hasDayProg = programs.some(p => p['Клиент'] === document.getElementById('logClient').value && (p['День недели'] || 'Понедельник') === dayName);
+    if (hasDayProg) {
+      document.getElementById('logDayFilter').value = dayName;
+      renderWorkoutExercises();
+    }
+  }
 
   let programs = [];
   let logs = [];
   let measurements = [];
+  let savedLibrary = [];
+  let localMeasurements = [];
+
   let selectedLogClient = 'Все';
   let selectedProgClient = 'Все';
+  let selectedProgDay = 'Все';
   let selectedProgMuscle = 'Все';
   let selectedLibMuscle = 'Все';
   let selectedProfileClient = '';
   let activeClientSubtab = 'program';
   let draftCounter = 0;
 
-  let savedLibrary = [];
-  try {
-    savedLibrary = JSON.parse(localStorage.getItem(STORAGE_LIB_KEY) || '[]');
-  } catch (e) {
-    savedLibrary = [];
+  function loadLocalTrainerCaches() {
+    try {
+      savedLibrary = JSON.parse(localStorage.getItem(storageLibKey()) || '[]');
+    } catch (e) {
+      savedLibrary = [];
+    }
+    try {
+      localMeasurements = JSON.parse(localStorage.getItem(storageMeasKey()) || '[]');
+    } catch (e) {
+      localMeasurements = [];
+    }
   }
 
-  let localMeasurements = [];
-  try {
-    localMeasurements = JSON.parse(localStorage.getItem(STORAGE_MEAS_KEY) || '[]');
-  } catch (e) {
-    localMeasurements = [];
-  }
+  loadLocalTrainerCaches();
+  updateTrainerHeader();
 
   function persistLibrary() {
     try {
-      localStorage.setItem(STORAGE_LIB_KEY, JSON.stringify(savedLibrary));
+      localStorage.setItem(storageLibKey(), JSON.stringify(savedLibrary));
     } catch (e) {}
   }
 
   function persistMeasurements() {
     try {
-      localStorage.setItem(STORAGE_MEAS_KEY, JSON.stringify(localMeasurements));
+      localStorage.setItem(storageMeasKey(), JSON.stringify(localMeasurements));
     } catch (e) {}
+  }
+
+  function belongsToCurrentTrainer(row, fallbackAuthorField = 'Кто внёс') {
+    const rowTrainer = (row['Тренер'] || '').toString().trim();
+    if (rowTrainer) {
+      return rowTrainer.toLowerCase() === activeTrainer.toLowerCase();
+    }
+    const rowAuthor = (row[fallbackAuthorField] || '').toString().trim();
+    if (rowAuthor) {
+      return rowAuthor.toLowerCase() === activeTrainer.toLowerCase();
+    }
+    return false;
   }
 
   function mergeRemoteLibrary(remoteLib) {
     const remoteItems = (remoteLib || [])
+      .filter(r => belongsToCurrentTrainer(r, 'Кто добавил'))
       .map(r => ({
         name: (r['Упражнение'] || r.name || '').toString().trim(),
         muscle: (r['Мышечная группа'] || r.muscle || 'Общее').toString().trim() || 'Общее'
       }))
       .filter(x => x.name);
 
-    if (remoteItems.length > 0) {
-      const map = new Map();
-      remoteItems.forEach(item => map.set(item.name.toLowerCase(), item));
-      savedLibrary = [...map.values()];
-      persistLibrary();
-    }
+    const map = new Map();
+    savedLibrary.forEach(item => {
+      if (item && item.name) map.set(item.name.trim().toLowerCase(), { name: item.name.trim(), muscle: item.muscle || 'Общее' });
+    });
+    remoteItems.forEach(item => {
+      map.set(item.name.toLowerCase(), item);
+    });
+    savedLibrary = [...map.values()];
+    persistLibrary();
   }
 
   function normalizeMeasurementRow(m) {
@@ -987,7 +1122,10 @@
   }
 
   function mergeMeasurements(remoteList) {
-    const remoteNorm = (remoteList || []).map(normalizeMeasurementRow).filter(x => x.client);
+    const remoteNorm = (remoteList || [])
+      .filter(r => belongsToCurrentTrainer(r, 'Кто внёс'))
+      .map(normalizeMeasurementRow)
+      .filter(x => x.client);
     const localNorm = (localMeasurements || []).map(normalizeMeasurementRow).filter(x => x.client);
 
     const map = new Map();
@@ -1029,7 +1167,7 @@
 
   function buildExerciseSelectOptions(selectedValue = '') {
     const lib = getFullExerciseLibrary();
-    let html = `<option value="">— Выбрать из базы (${lib.length}) —</option>`;
+    let html = `<option value="">— Выбрать из моей базы (${lib.length}) —</option>`;
     lib.forEach(item => {
       const sel = item.name === selectedValue ? 'selected' : '';
       html += `<option value="${item.name.replace(/"/g, '&quot;')}" ${sel}>${item.name} (${item.muscle})</option>`;
@@ -1038,16 +1176,37 @@
     return html;
   }
 
+  function buildMuscleSelectOptions(selectedValue = 'Ягодицы') {
+    const baseMuscles = ['Ягодицы', 'Спина', 'Ноги / Квадрицепс', 'Кор / Пресс', 'Грудь / Плечи', 'Руки', 'МФР / Растяжка', 'Общее'];
+    const allMuscles = [...new Set([...baseMuscles, ...getFullExerciseLibrary().map(x => x.muscle).filter(Boolean)])];
+    const hasSelected = allMuscles.includes(selectedValue);
+    let html = allMuscles.map(m => `<option value="${m.replace(/"/g, '&quot;')}" ${m === selectedValue ? 'selected' : ''}>${m}</option>`).join('');
+    if (selectedValue && !hasSelected) {
+      html = `<option value="${selectedValue.replace(/"/g, '&quot;')}" selected>${selectedValue}</option>` + html;
+    }
+    return html;
+  }
+
+  function buildDaySelectOptions(selectedValue = 'Понедельник') {
+    return DAYS_OF_WEEK.map(d => `<option value="${d}" ${d === selectedValue ? 'selected' : ''}>${d}</option>`).join('');
+  }
+
   function refreshAllDraftSelects() {
     document.querySelectorAll('#draftExercisesList .draft-ex').forEach(card => {
       const sel = card.querySelector('.ex-select');
       const customInput = card.querySelector('.ex-name');
-      if (!sel) return;
-      const prevVal = sel.value;
-      sel.innerHTML = buildExerciseSelectOptions(prevVal && prevVal !== '__custom__' ? prevVal : '');
-      if (prevVal === '__custom__') {
-        sel.value = '__custom__';
-        customInput.classList.remove('hidden');
+      const muscleSel = card.querySelector('.ex-muscle');
+      if (sel) {
+        const prevVal = sel.value;
+        sel.innerHTML = buildExerciseSelectOptions(prevVal && prevVal !== '__custom__' ? prevVal : '');
+        if (prevVal === '__custom__') {
+          sel.value = '__custom__';
+          customInput.classList.remove('hidden');
+        }
+      }
+      if (muscleSel) {
+        const prevMuscle = muscleSel.value;
+        muscleSel.innerHTML = buildMuscleSelectOptions(prevMuscle || 'Ягодицы');
       }
     });
   }
@@ -1085,7 +1244,8 @@
           action: 'add_library_exercise',
           name: lines[i],
           muscle,
-          author: authorName
+          author: activeTrainer,
+          trainer: activeTrainer
         })
       });
       if (i < lines.length - 1) {
@@ -1094,12 +1254,12 @@
     }
 
     if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    tg.showAlert(`Добавлено в общую базу: ${lines.length} упр.`);
+    tg.showAlert(`Добавлено в твою базу: ${lines.length} упр.`);
     setTimeout(loadAll, 800);
   }
 
   async function deleteFromLibrary(name) {
-    if (!confirm(`Удалить «${name}» из общей базы упражнений?`)) return;
+    if (!confirm(`Удалить «${name}» из твоей базы упражнений?`)) return;
     savedLibrary = savedLibrary.filter(x => x.name !== name);
     persistLibrary();
     renderLibrary();
@@ -1108,7 +1268,11 @@
     await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
-      body: JSON.stringify({ action: 'delete_library_exercise', name })
+      body: JSON.stringify({
+        action: 'delete_library_exercise',
+        name,
+        trainer: activeTrainer
+      })
     });
     setTimeout(loadAll, 700);
   }
@@ -1203,6 +1367,22 @@
         ${buildExerciseSelectOptions()}
       </select>
       <input type="text" class="ex-name hidden" placeholder="Впиши название нового упражнения">
+
+      <div class="row">
+        <div>
+          <label>День недели</label>
+          <select class="ex-day">
+            ${buildDaySelectOptions('Понедельник')}
+          </select>
+        </div>
+        <div>
+          <label>Мышечная группа упр.</label>
+          <select class="ex-muscle">
+            ${buildMuscleSelectOptions('Ягодицы')}
+          </select>
+        </div>
+      </div>
+
       <div class="row">
         <div>
           <label>Подходы</label>
@@ -1230,6 +1410,7 @@
   function onDraftExerciseSelect(selectEl) {
     const card = selectEl.closest('.draft-ex');
     const customInput = card.querySelector('.ex-name');
+    const muscleSel = card.querySelector('.ex-muscle');
     if (selectEl.value === '__custom__') {
       customInput.classList.remove('hidden');
       customInput.focus();
@@ -1237,9 +1418,9 @@
       customInput.classList.add('hidden');
       customInput.value = '';
       const libItem = getFullExerciseLibrary().find(x => x.name === selectEl.value);
-      const muscleInput = document.getElementById('progMuscle');
-      if (libItem && libItem.muscle && !muscleInput.value.trim()) {
-        muscleInput.value = libItem.muscle;
+      if (libItem && libItem.muscle && muscleSel) {
+        muscleSel.innerHTML = buildMuscleSelectOptions(libItem.muscle);
+        muscleSel.value = libItem.muscle;
       }
     }
   }
@@ -1255,7 +1436,19 @@
   function addDraftExerciseRow() {
     const container = document.getElementById('draftExercisesList');
     const nextNum = container.querySelectorAll('.draft-ex').length + 1;
-    container.appendChild(createDraftCard(nextNum));
+    const prevCard = container.lastElementChild;
+    const prevDay = prevCard ? prevCard.querySelector('.ex-day')?.value : 'Понедельник';
+    const prevMuscle = prevCard ? prevCard.querySelector('.ex-muscle')?.value : 'Ягодицы';
+
+    const newCard = createDraftCard(nextNum);
+    if (prevDay && newCard.querySelector('.ex-day')) {
+      newCard.querySelector('.ex-day').value = prevDay;
+    }
+    if (prevMuscle && newCard.querySelector('.ex-muscle')) {
+      newCard.querySelector('.ex-muscle').innerHTML = buildMuscleSelectOptions(prevMuscle);
+      newCard.querySelector('.ex-muscle').value = prevMuscle;
+    }
+    container.appendChild(newCard);
   }
 
   function removeDraftRow(uid) {
@@ -1341,7 +1534,10 @@
           reps: p['Повторы / Время'] || '12',
           format: p['Формат'] || 'Классика',
           note: p['Заметка'] || '',
-          muscleGroup: p['Мышечная группа'] || 'Общее'
+          muscleGroup: p['Мышечная группа'] || 'Общее',
+          dayOfWeek: p['День недели'] || 'Понедельник',
+          author: activeTrainer,
+          trainer: activeTrainer
         })
       });
       if (i < sourceItems.length - 1) {
@@ -1361,7 +1557,7 @@
     const profileBox = document.getElementById('selectedClientProfile');
 
     if (!clients.length) {
-      gridEl.innerHTML = '<div class="loader">Клиентов пока нет — добавь программу во вкладке «Программы».</div>';
+      gridEl.innerHTML = '<div class="loader">У тебя пока нет клиентов — добавь программу во вкладке «Программы».</div>';
       profileBox.classList.add('hidden');
       return;
     }
@@ -1419,6 +1615,7 @@
           <div>
             <div class="item-title">
               ${item['Упражнение']}
+              <span class="badge-day">${item['День недели'] || 'Понедельник'}</span>
               <span class="badge-muscle">${item['Мышечная группа'] || 'Общее'}</span>
               ${item['Формат'] ? `<span class="badge">${item['Формат']}</span>` : ''}
             </div>
@@ -1515,12 +1712,15 @@
 
   async function loadAll() {
     try {
-      const res = await fetch(API_URL);
+      const url = `${API_URL}?trainer=${encodeURIComponent(activeTrainer)}`;
+      const res = await fetch(url);
       const data = await res.json();
-      programs = data.programs || [];
-      logs = (data.logs || []).reverse();
+
+      programs = (data.programs || []).filter(r => belongsToCurrentTrainer(r, 'Тренер'));
+      logs = ((data.logs || []).filter(r => belongsToCurrentTrainer(r, 'Кто внёс'))).reverse();
       mergeMeasurements(data.measurements || []);
       mergeRemoteLibrary(data.library || []);
+
       populateClientSelectors();
       renderLogFilters();
       renderLogList();
@@ -1531,11 +1731,17 @@
       renderLibrary();
       refreshAllDraftSelects();
     } catch (e) {
+      programs = [];
+      logs = [];
       mergeMeasurements([]);
+      populateClientSelectors();
+      renderLogFilters();
+      renderLogList();
+      renderProgFilters();
+      renderProgList();
       populateProgressSelectors();
       renderClientsDirectory();
-      document.getElementById('workoutExercisesContainer').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
-      document.getElementById('logList').innerHTML = '<div class="loader">Ошибка загрузки. Проверь ссылку API_URL.</div>';
+      renderLibrary();
     }
   }
 
@@ -1559,7 +1765,7 @@
       logClientSelect.innerHTML = '<option value="">Сначала добавь программу</option>';
       document.getElementById('logMuscleFilter').innerHTML = '<option value="Все">Все</option>';
       document.getElementById('workoutExercisesContainer').innerHTML =
-        '<div class="loader">Перейди во вкладку «Программы» и составь программу клиенту.</div>';
+        '<div class="loader">Перейди во вкладку «Программы» и составь программу своему клиенту.</div>';
       return;
     }
 
@@ -1604,17 +1810,21 @@
 
   function renderWorkoutExercises() {
     const client = document.getElementById('logClient').value;
+    const dayFilter = document.getElementById('logDayFilter').value;
     const muscle = document.getElementById('logMuscleFilter').value;
     const container = document.getElementById('workoutExercisesContainer');
 
     const filteredProgs = programs.filter(p => {
       if (p['Клиент'] !== client) return false;
+      const d = p['День недели'] || 'Понедельник';
       const m = p['Мышечная группа'] || 'Общее';
-      return muscle === 'Все' || m === muscle;
+      const matchDay = dayFilter === 'Все' || d === dayFilter;
+      const matchMuscle = muscle === 'Все' || m === muscle;
+      return matchDay && matchMuscle;
     });
 
     if (!filteredProgs.length) {
-      container.innerHTML = '<div class="loader">В этой мышечной группе упражнений нет.</div>';
+      container.innerHTML = '<div class="loader">По выбранному дню или мышечной группе упражнений нет.</div>';
       return;
     }
 
@@ -1637,9 +1847,11 @@
              data-prog-id="${prog['ID_упражнения'] || ''}"
              data-client="${prog['Клиент'] || ''}"
              data-exercise="${prog['Упражнение'] || ''}"
+             data-day="${prog['День недели'] || 'Понедельник'}"
              data-default-sets="${prog['Подходы'] || '3'}">
           <div class="workout-ex-title">
             ${idx + 1}. ${prog['Упражнение']}
+            <span class="badge-day">${prog['День недели'] || 'Понедельник'}</span>
             <span class="badge-muscle">${prog['Мышечная группа'] || 'Общее'}</span>
           </div>
           <div class="workout-ex-sub">
@@ -1788,8 +2000,7 @@
             <div class="bar-fill" style="width: ${widthPct}%"></div>
           </div>
           <div class="bar-sub">
-            ${row['Кто внёс'] ? `Внёс: ${row['Кто внёс']}` : ''}
-            ${row['Заметка дня'] ? `${row['Кто внёс'] ? ' • ' : ''}<i>${row['Заметка дня']}</i>` : ''}
+            ${row['Заметка дня'] ? `<i>${row['Заметка дня']}</i>` : ''}
           </div>
         </div>
       `;
@@ -1847,7 +2058,8 @@
         body: JSON.stringify({
           action: 'add_measurement',
           ...row,
-          author: authorName
+          author: activeTrainer,
+          trainer: activeTrainer
         })
       });
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
@@ -1869,7 +2081,13 @@
     await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
-      body: JSON.stringify({ action: 'delete_measurement', id, date, client })
+      body: JSON.stringify({
+        action: 'delete_measurement',
+        id,
+        date,
+        client,
+        trainer: activeTrainer
+      })
     });
     setTimeout(loadAll, 700);
   }
@@ -2054,10 +2272,12 @@
         programId: card.dataset.progId,
         client: card.dataset.client || client,
         exercise: card.dataset.exercise,
+        dayOfWeek: card.dataset.day || getDayNameFromDateStr(date),
         sets: card.querySelector('.w-sets').value.trim() || card.dataset.defaultSets || '3',
         weight,
         note: card.querySelector('.w-note').value.trim(),
-        author: authorName
+        author: activeTrainer,
+        trainer: activeTrainer
       });
     }
 
@@ -2093,7 +2313,6 @@
 
   async function saveProgramBatch() {
     const client = document.getElementById('progClient').value.trim();
-    const muscleGroup = document.getElementById('progMuscle').value.trim() || 'Общее';
 
     if (!client) {
       tg.showAlert('Укажи имя клиента');
@@ -2109,6 +2328,9 @@
       const exercise = selVal === '__custom__' ? customVal : selVal;
       if (!exercise) continue;
 
+      const muscleGroup = (card.querySelector('.ex-muscle')?.value || 'Общее').trim() || 'Общее';
+      const dayOfWeek = (card.querySelector('.ex-day')?.value || 'Понедельник').trim() || 'Понедельник';
+
       if (selVal === '__custom__' && !savedLibrary.some(x => x.name.toLowerCase() === exercise.toLowerCase())) {
         savedLibrary.push({ name: exercise, muscle: muscleGroup });
       }
@@ -2120,7 +2342,10 @@
         reps: card.querySelector('.ex-reps').value.trim() || '12',
         format: card.querySelector('.ex-format').value,
         note: card.querySelector('.ex-note').value.trim(),
-        muscleGroup
+        muscleGroup,
+        dayOfWeek,
+        author: activeTrainer,
+        trainer: activeTrainer
       });
     }
 
@@ -2168,7 +2393,11 @@
     await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
-      body: JSON.stringify({ action: 'delete_program', id })
+      body: JSON.stringify({
+        action: 'delete_program',
+        id,
+        trainer: activeTrainer
+      })
     });
     setTimeout(loadAll, 700);
   }
@@ -2203,15 +2432,15 @@
 
     el.innerHTML = filtered.map(item => {
       const d = formatDateShort(item['Дата']);
-      const authorPart = item['Кто внёс'] ? ` • <span>${item['Кто внёс']}</span>` : '';
+      const dayBadge = item['День недели'] ? `<span class="badge-day">${item['День недели']}</span>` : '';
       return `
         <div class="item">
           <div>
             <div class="item-title">
-              ${item['Упражнение']} <span class="weight-pill">${item['Вес (кг)']} кг</span>
+              ${item['Упражнение']} <span class="weight-pill">${item['Вес (кг)']} кг</span> ${dayBadge}
             </div>
             <div class="item-meta">
-              <b>${item['Клиент']}</b> • ${d} • Подходы: <b>${item['Подходы']}</b>${authorPart}
+              <b>${item['Клиент']}</b> • ${d} • Подходы: <b>${item['Подходы']}</b>
               ${item['Заметка дня'] ? `<br><i>${item['Заметка дня']}</i>` : ''}
             </div>
           </div>
@@ -2226,10 +2455,22 @@
       `<div class="chip ${c === selectedProgClient ? 'active' : ''}" onclick="setProgClientFilter('${c}')">${c}</div>`
     ).join('');
 
-    const baseProgs = selectedProgClient === 'Все'
+    const baseByClient = selectedProgClient === 'Все'
       ? programs
       : programs.filter(p => p['Клиент'] === selectedProgClient);
-    const muscles = ['Все', ...new Set(baseProgs.map(p => p['Мышечная группа'] || 'Общее').filter(Boolean))];
+
+    const days = ['Все', ...DAYS_OF_WEEK.filter(d => baseByClient.some(p => (p['День недели'] || 'Понедельник') === d))];
+    if (!days.includes(selectedProgDay)) selectedProgDay = 'Все';
+
+    document.getElementById('progDayFilters').innerHTML = days.map(d =>
+      `<div class="chip ${d === selectedProgDay ? 'active' : ''}" onclick="setProgDayFilter('${d}')">${d}</div>`
+    ).join('');
+
+    const baseByDay = selectedProgDay === 'Все'
+      ? baseByClient
+      : baseByClient.filter(p => (p['День недели'] || 'Понедельник') === selectedProgDay);
+
+    const muscles = ['Все', ...new Set(baseByDay.map(p => p['Мышечная группа'] || 'Общее').filter(Boolean))];
     if (!muscles.includes(selectedProgMuscle)) selectedProgMuscle = 'Все';
 
     document.getElementById('progMuscleFilters').innerHTML = muscles.map(m =>
@@ -2244,9 +2485,14 @@
     renderProgList();
   }
 
+  function setProgDayFilter(day) {
+    selectedProgDay = day;
+    renderProgFilters();
+    renderProgList();
+  }
+
   function setProgMuscleFilter(muscle) {
     selectedProgMuscle = muscle;
-    if (muscle !== 'Все') document.getElementById('progMuscle').value = muscle;
     renderProgFilters();
     renderProgList();
   }
@@ -2254,14 +2500,16 @@
   function renderProgList() {
     const filtered = programs.filter(p => {
       const matchClient = selectedProgClient === 'Все' || p['Клиент'] === selectedProgClient;
+      const d = p['День недели'] || 'Понедельник';
       const m = p['Мышечная группа'] || 'Общее';
+      const matchDay = selectedProgDay === 'Все' || d === selectedProgDay;
       const matchMuscle = selectedProgMuscle === 'Все' || m === selectedProgMuscle;
-      return matchClient && matchMuscle;
+      return matchClient && matchDay && matchMuscle;
     });
 
     const el = document.getElementById('progList');
     if (!filtered.length) {
-      el.innerHTML = '<div class="loader">Программ пока нет</div>';
+      el.innerHTML = '<div class="loader">Программ по выбранным фильтрам пока нет</div>';
       return;
     }
 
@@ -2270,6 +2518,7 @@
         <div>
           <div class="item-title">
             ${item['Упражнение']}
+            <span class="badge-day">${item['День недели'] || 'Понедельник'}</span>
             <span class="badge-muscle">${item['Мышечная группа'] || 'Общее'}</span>
             ${item['Формат'] ? `<span class="badge">${item['Формат']}</span>` : ''}
           </div>
