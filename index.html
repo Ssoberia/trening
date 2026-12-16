@@ -366,8 +366,82 @@
       margin-top: 3px;
     }
 
+    .compare-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8c586e;
+      background: #fff1f6;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 11px;
+      margin-bottom: 8px;
+    }
+
+    .compare-row {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+    }
+
+    .compare-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .compare-vals {
+      font-size: 12px;
+      color: var(--hint);
+    }
+
+    .delta-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .delta-pill.pos {
+      background: #ffe3ee;
+      color: #c2396f;
+    }
+
+    .delta-pill.neg {
+      background: #f3e8ff;
+      color: #7c3aed;
+    }
+
+    .delta-pill.zero {
+      background: #fff0e6;
+      color: #c96438;
+    }
+
+    .delta-bar-track {
+      height: 5px;
+      background: #f9dfea;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .delta-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f9a8c5, #e45d91);
+    }
+
+    .delta-bar-fill.neg {
+      background: linear-gradient(90deg, #c4b5fd, #8b5cf6);
+    }
+
     .pos { color: #c93b74; }
-    .neg { color: #d43b68; }
+    .neg { color: #7c3aed; }
 
     .bar-row {
       background: var(--card-inner);
@@ -671,7 +745,12 @@
 
       <button type="button" id="saveMeasureBtn" onclick="saveMeasurement()">Сохранить замеры</button>
 
-      <h3>Динамика замеров</h3>
+      <h3>Разбор: последний vs предыдущий замер</h3>
+      <div id="measurementsCompareContainer">
+        <div class="loader">Нужно минимум 2 замера для сравнения</div>
+      </div>
+
+      <h3>Динамика от старта</h3>
       <div id="measurementsSummaryContainer">
         <div class="loader">Замеров пока нет</div>
       </div>
@@ -1401,10 +1480,12 @@
   }
 
   function renderMeasurementsSection(client) {
+    const compareEl = document.getElementById('measurementsCompareContainer');
     const summaryEl = document.getElementById('measurementsSummaryContainer');
     const historyEl = document.getElementById('measurementsHistoryList');
 
     if (!client) {
+      compareEl.innerHTML = '<div class="loader">Выбери клиента</div>';
       summaryEl.innerHTML = '<div class="loader">Выбери клиента</div>';
       historyEl.innerHTML = '';
       return;
@@ -1416,9 +1497,70 @@
       .sort((a, b) => a.date.localeCompare(b.date));
 
     if (!clientRows.length) {
+      compareEl.innerHTML = '<div class="loader">Замеров для этого клиента пока нет</div>';
       summaryEl.innerHTML = '<div class="loader">Замеров для этого клиента пока нет</div>';
       historyEl.innerHTML = '';
       return;
+    }
+
+    if (clientRows.length < 2) {
+      compareEl.innerHTML = '<div class="loader">Добавь второй замер, чтобы увидеть сравнение с предыдущим</div>';
+    } else {
+      const prevRow = clientRows[clientRows.length - 2];
+      const currRow = clientRows[clientRows.length - 1];
+
+      const comparisons = MEASURE_FIELDS.map(f => {
+        const prevVal = prevRow[f.key] !== '' && !Number.isNaN(Number(prevRow[f.key])) ? Number(prevRow[f.key]) : NaN;
+        const currVal = currRow[f.key] !== '' && !Number.isNaN(Number(currRow[f.key])) ? Number(currRow[f.key]) : NaN;
+        if (Number.isNaN(prevVal) || Number.isNaN(currVal)) {
+          return { label: f.label, empty: true, diff: 0 };
+        }
+        const diff = +(currVal - prevVal).toFixed(1);
+        return { label: f.label, prevVal, currVal, diff, empty: false };
+      });
+
+      const maxAbsDiff = Math.max(
+        1,
+        ...comparisons.filter(c => !c.empty).map(c => Math.abs(c.diff))
+      );
+
+      const rowsHtml = comparisons.map(c => {
+        if (c.empty) {
+          return `
+            <div class="compare-row">
+              <div class="compare-top">
+                <b>${c.label}</b>
+                <span class="compare-vals">Нет пары замеров</span>
+              </div>
+            </div>
+          `;
+        }
+        const sign = c.diff > 0 ? '+' : '';
+        const diffLabel = c.diff === 0 ? '0 см' : `${sign}${c.diff} см`;
+        const pillClass = c.diff > 0 ? 'pos' : (c.diff < 0 ? 'neg' : 'zero');
+        const widthPct = c.diff === 0 ? 4 : Math.max(12, Math.min(100, Math.round((Math.abs(c.diff) / maxAbsDiff) * 100)));
+        const barClass = c.diff < 0 ? 'delta-bar-fill neg' : 'delta-bar-fill';
+
+        return `
+          <div class="compare-row">
+            <div class="compare-top">
+              <div>
+                <b>${c.label}</b>
+                <span class="compare-vals">• было ${c.prevVal} → стало ${c.currVal} см</span>
+              </div>
+              <span class="delta-pill ${pillClass}">${diffLabel}</span>
+            </div>
+            <div class="delta-bar-track">
+              <div class="${barClass}" style="width: ${widthPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      compareEl.innerHTML = `
+        <div class="compare-header">Сравниваем: <b>${prevRow.date}</b> → <b>${currRow.date}</b></div>
+        ${rowsHtml}
+      `;
     }
 
     const summaryCards = MEASURE_FIELDS.map(f => {
