@@ -275,6 +275,14 @@
       box-shadow: 0 2px 8px rgba(228, 93, 145, 0.15);
     }
 
+    .copy-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
     button {
       width: 100%;
       padding: 12.5px 14px;
@@ -383,6 +391,12 @@
       background: var(--lilac-soft);
       color: var(--lilac-text);
       border-color: #e4d1ff;
+    }
+
+    .mini-btn.same {
+      background: var(--peach-soft);
+      color: var(--peach-text);
+      border-color: #fed7aa;
     }
 
     .workout-ex-card input {
@@ -857,7 +871,7 @@
 
   <!-- ВКЛАДКА 5: ОБЩАЯ БАЗА УПРАЖНЕНИЙ -->
   <div id="view-lib" class="hidden">
-    <h2>Добавить упражнения в базу</h2>
+    <h2>Добавить упражнения в общую базу</h2>
     <div class="card">
       <label>Мышечная группа для этих упражнений</label>
       <input type="text" id="libMuscle" list="muscleSuggestions" placeholder="Ягодицы, Спина...">
@@ -865,17 +879,17 @@
       <label>Список упражнений (каждое с новой строки)</label>
       <textarea id="libBulkInput" placeholder="Ягодичный мост в Смите&#10;Румынская тяга с гантелями&#10;Отведение ноги в кроссовере&#10;Гиперэкстензия"></textarea>
 
-      <button onclick="addBulkExercisesToLibrary()">Сохранить в базу упражнений</button>
+      <button onclick="addBulkExercisesToLibrary()">Сохранить в общую базу</button>
     </div>
 
-    <h2>Мои упражнения (<span id="libCount">0</span>)</h2>
+    <h2>Общая база упражнений (<span id="libCount">0</span>)</h2>
     <input type="text" id="libSearch" oninput="renderLibrary()" placeholder="Поиск по названию упражнения...">
     <div class="filter-bar" id="libMuscleFilters"></div>
     <div id="libList"></div>
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxfgfmKNshyFZrV3OYol6DK6sxnzp3nKQP9ZOktuX0os1vdGSdVPCfVuPIgXFudgiPG/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbx8CB-2eqDMRB6BX1KtqtJ1zWIp2TQ9Udnpd58ReXeWxfHJoxYEdEukbhTNX-liAWQJ/exec';
   const STORAGE_LIB_KEY = 'trainer_exercise_library_v1';
   const STORAGE_MEAS_KEY = 'trainer_body_measurements_v1';
 
@@ -934,6 +948,22 @@
     try {
       localStorage.setItem(STORAGE_MEAS_KEY, JSON.stringify(localMeasurements));
     } catch (e) {}
+  }
+
+  function mergeRemoteLibrary(remoteLib) {
+    const remoteItems = (remoteLib || [])
+      .map(r => ({
+        name: (r['Упражнение'] || r.name || '').toString().trim(),
+        muscle: (r['Мышечная группа'] || r.muscle || 'Общее').toString().trim() || 'Общее'
+      }))
+      .filter(x => x.name);
+
+    if (remoteItems.length > 0) {
+      const map = new Map();
+      remoteItems.forEach(item => map.set(item.name.toLowerCase(), item));
+      savedLibrary = [...map.values()];
+      persistLibrary();
+    }
   }
 
   function normalizeMeasurementRow(m) {
@@ -1022,7 +1052,7 @@
     });
   }
 
-  function addBulkExercisesToLibrary() {
+  async function addBulkExercisesToLibrary() {
     const muscle = document.getElementById('libMuscle').value.trim() || 'Общее';
     const raw = document.getElementById('libBulkInput').value;
     const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
@@ -1046,15 +1076,41 @@
     selectedLibMuscle = muscle;
     renderLibrary();
     refreshAllDraftSelects();
+
+    for (let i = 0; i < lines.length; i++) {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+          action: 'add_library_exercise',
+          name: lines[i],
+          muscle,
+          author: authorName
+        })
+      });
+      if (i < lines.length - 1) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+    }
+
     if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    tg.showAlert(`Готово! В базе теперь ${getFullExerciseLibrary().length} упр.`);
+    tg.showAlert(`Добавлено в общую базу: ${lines.length} упр.`);
+    setTimeout(loadAll, 800);
   }
 
-  function deleteFromLibrary(name) {
+  async function deleteFromLibrary(name) {
+    if (!confirm(`Удалить «${name}» из общей базы упражнений?`)) return;
     savedLibrary = savedLibrary.filter(x => x.name !== name);
     persistLibrary();
     renderLibrary();
     refreshAllDraftSelects();
+
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ action: 'delete_library_exercise', name })
+    });
+    setTimeout(loadAll, 700);
   }
 
   function renderLibrary() {
@@ -1083,20 +1139,17 @@
       return;
     }
 
-    el.innerHTML = filtered.map(item => {
-      const isLocal = savedLibrary.some(x => x.name === item.name);
-      return `
-        <div class="item">
-          <div>
-            <div class="item-title">
-              ${item.name}
-              <span class="badge-muscle">${item.muscle}</span>
-            </div>
+    el.innerHTML = filtered.map(item => `
+      <div class="item">
+        <div>
+          <div class="item-title">
+            ${item.name}
+            <span class="badge-muscle">${item.muscle}</span>
           </div>
-          ${isLocal ? `<button class="del-btn" onclick="deleteFromLibrary('${item.name.replace(/'/g, "\\'")}')">✕</button>` : ''}
         </div>
-      `;
-    }).join('');
+        <button class="del-btn" onclick="deleteFromLibrary('${item.name.replace(/'/g, "\\'")}')">✕</button>
+      </div>
+    `).join('');
   }
 
   function setLibMuscleFilter(m) {
@@ -1115,14 +1168,21 @@
     return raw.toString().split('T')[0];
   }
 
-  function fillWeightFromBtn(btnEl, delta) {
+  function fillWeightFromBtn(btnEl, modeOrDelta) {
     const card = btnEl.closest('.workout-ex-card');
     const input = card.querySelector('.w-weight');
-    const lastWeight = parseWeightNumber(btnEl.dataset.lastWeight);
-    const currentVal = parseWeightNumber(input.value);
+    const lastWeightRaw = btnEl.dataset.lastWeight || '';
+    const lastWeight = parseWeightNumber(lastWeightRaw);
 
-    let base = !Number.isNaN(currentVal) ? currentVal : (!Number.isNaN(lastWeight) ? lastWeight : 0);
-    const next = +(base + delta).toFixed(2);
+    if (modeOrDelta === 'same') {
+      input.value = lastWeightRaw;
+      input.focus();
+      return;
+    }
+
+    const currentVal = parseWeightNumber(input.value);
+    const base = !Number.isNaN(currentVal) ? currentVal : (!Number.isNaN(lastWeight) ? lastWeight : 0);
+    const next = +(base + Number(modeOrDelta)).toFixed(2);
     input.value = next > 0 ? next : '';
     input.focus();
   }
@@ -1149,14 +1209,13 @@
           <input type="number" class="ex-sets" placeholder="3" value="3" inputmode="numeric">
         </div>
         <div>
-          <label>Повторы / Сек</label>
-          <input type="text" class="ex-reps" placeholder="12 или 35 сек">
+          <label>Повторы</label>
+          <input type="text" class="ex-reps" placeholder="12">
         </div>
         <div>
           <label>Формат</label>
           <select class="ex-format">
             <option value="Классика">Классика</option>
-            <option value="Статодинамика">Статодинамика</option>
             <option value="Круговая">Круговая</option>
             <option value="МФР / Растяжка">МФР / Растяжка</option>
           </select>
@@ -1244,10 +1303,56 @@
     renderClientsDirectory();
   }
 
-  function openClientCardFromLog(clientName) {
-    selectedProfileClient = clientName;
-    activeClientSubtab = 'weights';
-    switchTab('clients');
+  async function copyClientProgram() {
+    const sourceClient = selectedProfileClient;
+    const targetInput = document.getElementById('copyTargetClient');
+    const targetClient = (targetInput?.value || '').trim();
+
+    if (!sourceClient) return;
+    if (!targetClient) {
+      tg.showAlert('Укажи имя клиента, которому скопировать программу');
+      return;
+    }
+    if (targetClient.toLowerCase() === sourceClient.toLowerCase()) {
+      tg.showAlert('Выбери другого клиента для копирования');
+      return;
+    }
+
+    const sourceItems = programs.filter(p => p['Клиент'] === sourceClient);
+    if (!sourceItems.length) {
+      tg.showAlert('У выбранного клиента нет упражнений для копирования');
+      return;
+    }
+
+    if (!confirm(`Скопировать программу клиента «${sourceClient}» (${sourceItems.length} упр.) клиенту «${targetClient}»?`)) {
+      return;
+    }
+
+    for (let i = 0; i < sourceItems.length; i++) {
+      const p = sourceItems[i];
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+          action: 'add_program',
+          client: targetClient,
+          exercise: p['Упражнение'],
+          sets: p['Подходы'] || '3',
+          reps: p['Повторы / Время'] || '12',
+          format: p['Формат'] || 'Классика',
+          note: p['Заметка'] || '',
+          muscleGroup: p['Мышечная группа'] || 'Общее'
+        })
+      });
+      if (i < sourceItems.length - 1) {
+        await new Promise(r => setTimeout(r, 120));
+      }
+    }
+
+    targetInput.value = '';
+    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    tg.showAlert(`Программа скопирована клиенту «${targetClient}»`);
+    setTimeout(loadAll, 900);
   }
 
   function renderClientsDirectory() {
@@ -1290,11 +1395,26 @@
 
     if (activeClientSubtab === 'program') {
       const cProgs = programs.filter(p => p['Клиент'] === client);
+      const copyHtml = `
+        <div class="copy-box">
+          <label>Скопировать программу другому клиенту</label>
+          <div class="row">
+            <div>
+              <input type="text" id="copyTargetClient" list="clientSuggestions" placeholder="Имя клиента" style="margin-bottom: 0;">
+            </div>
+            <div style="flex: 0 0 auto;">
+              <button type="button" class="mini-btn" style="padding: 10px 12px; font-size: 12.5px;" onclick="copyClientProgram()">Скопировать</button>
+            </div>
+          </div>
+        </div>
+      `;
+
       if (!cProgs.length) {
-        container.innerHTML = '<div class="loader">Для этого клиента программа пока не собрана.</div>';
+        container.innerHTML = copyHtml + '<div class="loader">Для этого клиента программа пока не собрана.</div>';
         return;
       }
-      container.innerHTML = cProgs.map(item => `
+
+      container.innerHTML = copyHtml + cProgs.map(item => `
         <div class="item">
           <div>
             <div class="item-title">
@@ -1307,7 +1427,7 @@
               ${item['Заметка'] ? `<br><i>${item['Заметка']}</i>` : ''}
             </div>
           </div>
-          <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}')">✕</button>
+          <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}', '${(item['Упражнение'] || '').replace(/'/g, "\\'")}', '${client.replace(/'/g, "\\'")}')">✕</button>
         </div>
       `).join('');
       return;
@@ -1400,6 +1520,7 @@
       programs = data.programs || [];
       logs = (data.logs || []).reverse();
       mergeMeasurements(data.measurements || []);
+      mergeRemoteLibrary(data.library || []);
       populateClientSelectors();
       renderLogFilters();
       renderLogList();
@@ -1506,7 +1627,7 @@
 
       const quickButtonsHtml = lastLog
         ? `<div class="quick-fill-row">
-             <button type="button" class="mini-btn" data-last-weight="${lastWeightRaw}" onclick="fillWeightFromBtn(this, 0)">Как в прошлый раз (${lastWeightRaw} кг)</button>
+             <button type="button" class="mini-btn same" data-last-weight="${lastWeightRaw}" onclick="fillWeightFromBtn(this, 'same')">Без изменений (${lastWeightRaw} кг)</button>
              <button type="button" class="mini-btn plus" data-last-weight="${lastWeightRaw}" onclick="fillWeightFromBtn(this, 2.5)">+2.5 кг</button>
            </div>`
         : '';
@@ -2039,8 +2160,11 @@
     }
   }
 
-  async function deleteProgram(id) {
-    if (!confirm('Удалить упражнение из программы?')) return;
+  async function deleteProgram(id, exName, clientName) {
+    const label = exName ? `«${exName}»${clientName ? ` у клиента ${clientName}` : ''}` : 'упражнение из программы';
+    if (!confirm(`Удалить ${label}?`)) return;
+    if (!confirm('Подтверди ещё раз: точно удалить эту строку из программы?')) return;
+
     await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
@@ -2154,7 +2278,7 @@
             ${item['Заметка'] ? `<br><i>${item['Заметка']}</i>` : ''}
           </div>
         </div>
-        <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}')">✕</button>
+        <button class="del-btn" onclick="deleteProgram('${item['ID_упражнения']}', '${(item['Упражнение'] || '').replace(/'/g, "\\'")}', '${(item['Клиент'] || '').replace(/'/g, "\\'")}')">✕</button>
       </div>
     `).join('');
   }
