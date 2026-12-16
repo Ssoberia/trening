@@ -72,7 +72,6 @@
     <div class="tab" id="tab-prog" onclick="switchTab('prog')">Программы</div>
   </div>
 
-  <!-- ВКЛАДКА 1: ВНЕСЕНИЕ ВЕСОВ ПО ДНЯМ -->
   <div id="view-log">
     <h2>Записать вес за тренировку</h2>
     <div class="card">
@@ -114,7 +113,6 @@
     <div id="logList"><div class="loader">Загрузка...</div></div>
   </div>
 
-  <!-- ВКЛАДКА 2: ПРОГРАММЫ КЛИЕНТОВ -->
   <div id="view-prog" class="hidden">
     <h2>Добавить упражнение в программу</h2>
     <div class="card">
@@ -157,11 +155,16 @@
   </div>
 
 <script>
- const API_URL = 'https://script.google.com/macros/s/AKfycbz1U9ReCE6qv_Aj3TYfd27_o0DRvrdLVnGr8N3ssyJE6saLeHmx6b_4QpXcdrSa6TRI/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhw9mIX-lhzCesLqSLSuMklxNBywBuzExih2eoWsW4g9iY7576UJZjqy3vbmU85sAK/exec';
 
   const tg = window.Telegram.WebApp;
   tg.expand();
   document.getElementById('logDate').valueAsDate = new Date();
+
+  const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const authorName = tgUser
+    ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') + (tgUser.username ? ` (@${tgUser.username})` : '')
+    : 'Команда';
 
   let programs = [];
   let logs = [];
@@ -332,7 +335,8 @@
           exercise: prog['Упражнение'],
           sets: document.getElementById('logSets').value || prog['Подходы'],
           weight,
-          note: document.getElementById('logNote').value.trim()
+          note: document.getElementById('logNote').value.trim(),
+          author: authorName
         })
       });
       document.getElementById('logWeight').value = '';
@@ -376,6 +380,7 @@
 
     el.innerHTML = filtered.map(item => {
       const d = item['Дата'] ? item['Дата'].toString().split('T')[0] : '';
+      const authorPart = item['Кто внёс'] ? ` • <span>${item['Кто внёс']}</span>` : '';
       return `
         <div class="item">
           <div>
@@ -383,7 +388,7 @@
               ${item['Упражнение']} <span class="weight-pill">${item['Вес (кг)']} кг</span>
             </div>
             <div class="item-meta">
-              <b>${item['Клиент']}</b> • ${d} • Подходы: <b>${item['Подходы']}</b>
+              <b>${item['Клиент']}</b> • ${d} • Подходы: <b>${item['Подходы']}</b>${authorPart}
               ${item['Заметка дня'] ? `<br><i>${item['Заметка дня']}</i>` : ''}
             </div>
           </div>
