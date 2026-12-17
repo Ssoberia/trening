@@ -75,6 +75,7 @@
       font-size: 16px;
       line-height: 1.48;
       min-height: 100vh;
+      overflow-x: hidden;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
@@ -82,6 +83,7 @@
       font-family: inherit;
       color: inherit;
       font-size: 16px;
+      min-width: 0;
     }
 
     button {
@@ -265,6 +267,8 @@
       font-weight: 700;
       background: var(--surface-2);
       color: var(--ink-2);
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     .pill.ok { background: var(--ok-soft); color: var(--ok); }
@@ -281,6 +285,7 @@
       padding: 18px;
       margin-bottom: 14px;
       box-shadow: var(--shadow);
+      min-width: 0;
     }
 
     .card-head {
@@ -298,11 +303,13 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      overflow-wrap: anywhere;
     }
 
     .muted {
       color: var(--muted);
       font-size: 14px;
+      overflow-wrap: anywhere;
     }
 
     /* Form Controls */
@@ -335,6 +342,7 @@
       flex-direction: column;
       gap: 6px;
       margin-bottom: 12px;
+      min-width: 0;
     }
 
     .field label {
@@ -379,6 +387,7 @@
       font-size: 15px;
       font-weight: 700;
       min-height: 46px;
+      max-width: 100%;
       transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
     }
 
@@ -424,11 +433,18 @@
       border-radius: 10px;
     }
 
-    /* Stats */
+    /* Stats & KBJU 2-column grid */
     .stats-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kbju-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
       margin-bottom: 14px;
     }
 
@@ -442,20 +458,28 @@
       background: var(--surface-2);
       border: 1px solid var(--line);
       border-radius: var(--radius-md);
-      padding: 14px;
+      padding: 14px 12px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .stat-val {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
       color: var(--ink);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .stat-lbl {
       font-size: 13px;
       color: var(--ink-2);
-      margin-top: 2px;
+      margin-top: 4px;
       font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     /* List Items */
@@ -475,6 +499,12 @@
       background: var(--surface-2);
       border: 1px solid var(--line);
       flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .item-row > div {
+      min-width: 0;
+      flex: 1 1 220px;
     }
 
     .item-row.clickable:hover {
@@ -497,6 +527,7 @@
       color: var(--ink-2);
       font-size: 14px;
       font-weight: 700;
+      max-width: 100%;
     }
 
     .chip.active {
@@ -511,10 +542,11 @@
       overflow-x: auto;
       padding-bottom: 4px;
       margin-bottom: 14px;
+      -webkit-overflow-scrolling: touch;
     }
 
     .subtab {
-      padding: 10px 15px;
+      padding: 10px 14px;
       border-radius: 12px;
       background: var(--surface-2);
       border: 1px solid var(--line);
@@ -522,13 +554,51 @@
       font-size: 14px;
       font-weight: 700;
       white-space: nowrap;
+      flex-shrink: 0;
       min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .subtab.active {
       background: var(--accent);
       color: var(--accent-ink);
       border-color: var(--accent);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .mode-switch {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
     }
 
     .progress-track {
@@ -554,6 +624,7 @@
       color: var(--ink);
       font-size: 14px;
       margin-bottom: 12px;
+      overflow-wrap: anywhere;
     }
 
     .code-box {
@@ -574,6 +645,7 @@
       font-weight: 800;
       letter-spacing: 0.04em;
       color: var(--accent);
+      overflow-wrap: anywhere;
     }
 
     .undo-banner {
@@ -610,22 +682,32 @@
     .nav-btn {
       flex: 1;
       max-width: 150px;
+      min-width: 0;
       height: 62px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      padding: 6px 4px;
+      padding: 6px 2px;
       border-radius: 13px;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
+      overflow: hidden;
+    }
+
+    .nav-btn span:last-child {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .nav-btn .nav-ico {
-      font-size: 19px;
+      font-size: 18px;
       line-height: 1.1;
+      flex-shrink: 0;
     }
 
     .nav-btn.active {
@@ -990,21 +1072,15 @@
           <!-- SUBTAB: PROGRAMS -->
           <div id="csubtab-programs" class="csubtab-panel hidden">
             <div class="card" style="background:var(--surface-2); box-shadow:none; margin-bottom:14px;">
-              <div class="card-title" style="margin-bottom:8px;">🧩 Конструктор программы по группе мышц (несколько упражнений в одну программу)</div>
-              <div class="muted" style="margin-bottom:10px;">Выберите направление / группу мышц, отметьте одно или несколько упражнений из готовых программ или из одной программы и назначьте их цельным блоком клиенту.</div>
+              <div class="card-title" style="margin-bottom:6px;">🧩 Собрать программу из 2–3 готовых программ</div>
+              <div class="muted" style="margin-bottom:10px;">Отметьте 2–3 готовые программы (или отдельные упражнения внутри них), укажите название программы и день недели — упражнения сразу добавятся клиенту.</div>
 
               <div id="directionFilterChips" class="chips"></div>
 
-              <div class="grid-3" style="margin-bottom:10px;">
+              <div class="grid-2" style="margin-bottom:10px;">
                 <div class="field" style="margin-bottom:0;">
-                  <label for="sourceProgramFilter">Источник программы</label>
-                  <select id="sourceProgramFilter">
-                    <option value="">Все готовые программы и шаблоны</option>
-                  </select>
-                </div>
-                <div class="field" style="margin-bottom:0;">
-                  <label for="assignProgramNameInput">Название программы клиента</label>
-                  <input id="assignProgramNameInput" type="text" placeholder="Например: Ягодицы + Спина (День А)" />
+                  <label for="assignProgramNameInput">Итоговое название программы клиента</label>
+                  <input id="assignProgramNameInput" type="text" placeholder="Например: Сплит №1 (Ягодицы + Спина + ЛФК)" />
                 </div>
                 <div class="field" style="margin-bottom:0;">
                   <label for="assignDaySelect">День недели</label>
@@ -1020,23 +1096,28 @@
                 </div>
               </div>
 
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button id="selectAllBuilderBtn" class="btn btn-secondary btn-sm" type="button">☑️ Выбрать все в списке</button>
-                <button id="clearBuilderBtn" class="btn btn-secondary btn-sm" type="button">⬜ Снять выбор</button>
-                <span id="builderSelectedCount" class="pill accent">Выбрано: 0</span>
+              <div class="field">
+                <label>Готовые программы (отметьте 2–3 программы или выберите упражнения ниже)</label>
+                <div id="multiReadyProgramsList" class="list-stack"></div>
               </div>
 
-              <div id="builderExerciseChecklist" class="list-stack" style="max-height:280px; overflow-y:auto; margin-bottom:12px;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center;">
+                <button id="selectAllBuilderBtn" class="btn btn-secondary btn-sm" type="button">☑️ Выбрать все упражнения</button>
+                <button id="clearBuilderBtn" class="btn btn-secondary btn-sm" type="button">⬜ Снять выбор</button>
+                <span id="builderSelectedCount" class="pill accent">Выбрано упр.: 0</span>
+              </div>
 
-              <button id="assignSelectedProgramsBtn" class="btn btn-primary" type="button">➕ Добавить выбранные упражнения в программу клиента</button>
+              <div id="builderExerciseChecklist" class="list-stack" style="max-height:260px; overflow-y:auto; margin-bottom:12px;"></div>
+
+              <button id="assignSelectedProgramsBtn" class="btn btn-primary" type="button">➕ Собрать и назначить клиенту</button>
             </div>
 
             <div class="card" style="background:var(--surface-2); box-shadow:none; margin-bottom:14px;">
-              <div class="card-title" style="margin-bottom:8px;">✍️ Добавить упражнение вручную в программу клиента</div>
+              <div class="card-title" style="margin-bottom:8px;">✍️ Добавить отдельное упражнение</div>
               <form id="clientProgramForm">
                 <div class="grid-3">
                   <div class="field">
-                    <label for="cpProgramTitle">Название программы</label>
+                    <label for="cpProgramTitle">Блок / Название программы</label>
                     <input id="cpProgramTitle" type="text" placeholder="Базовая программа" />
                   </div>
                   <div class="field">
@@ -1088,7 +1169,7 @@
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                   <button class="btn btn-primary btn-sm" type="submit">➕ Добавить упражнение</button>
                   <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-2); font-weight:600;">
-                    <input id="cpSaveAsTemplate" type="checkbox" /> Сохранить также в готовые шаблоны направления
+                    <input id="cpSaveAsTemplate" type="checkbox" /> Сохранить также в готовые программы
                   </label>
                 </div>
               </form>
@@ -1148,7 +1229,7 @@
                 <span class="card-title">🥗 Ориентир по КБЖУ</span>
                 <button id="recalcKbjuBtn" class="btn btn-secondary btn-sm" type="button">🧮 Пересчитать по формуле</button>
               </div>
-              <div class="stats-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+              <div class="kbju-grid-2">
                 <div class="stat-box" style="background:var(--surface);">
                   <div id="kbjuKcalVal" class="stat-val">0</div>
                   <div class="stat-lbl">Ккал / день</div>
@@ -1195,7 +1276,7 @@
           <span class="card-title">🏋️ Журнал рабочих весов и черновик в зале</span>
           <span id="draftStatusBadge" class="pill">💾 Черновик: пусто</span>
         </div>
-        <div class="muted" style="margin-bottom:10px;">Черновик автоматически сохраняется на устройстве при каждом вводе — данные не пропадут при слабом интернете в зале.</div>
+        <div class="muted" style="margin-bottom:10px;">Выберите упражнение из программы клиента или введите своё. Черновик автоматически сохраняется на устройстве.</div>
 
         <form id="logWeightForm">
           <div class="grid-3">
@@ -1208,11 +1289,18 @@
               <input id="logDateInput" type="date" />
             </div>
             <div class="field">
+              <label for="logProgramExerciseSelect">Из программы тренировок</label>
+              <select id="logProgramExerciseSelect">
+                <option value="">— Выберите из программы клиента —</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
               <label for="logExerciseInput">Упражнение *</label>
               <input id="logExerciseInput" type="text" placeholder="Приседания со штангой" required />
             </div>
-          </div>
-          <div class="grid-3">
             <div class="field">
               <label for="logSetsInput">Подходы</label>
               <input id="logSetsInput" type="text" value="4" />
@@ -1221,10 +1309,11 @@
               <label for="logWeightInput">Вес (кг) *</label>
               <input id="logWeightInput" type="text" placeholder="45" required />
             </div>
-            <div class="field">
-              <label for="logNoteInput">Заметка дня</label>
-              <input id="logNoteInput" type="text" placeholder="Техника чисто, запас 2 повтора" />
-            </div>
+          </div>
+
+          <div class="field">
+            <label for="logNoteInput">Заметка дня</label>
+            <input id="logNoteInput" type="text" placeholder="Техника чисто, запас 2 повтора" />
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
@@ -1303,64 +1392,151 @@
       </div>
     </section>
 
-    <!-- TAB 5: LIBRARY & TEMPLATES -->
+    <!-- TAB 5: LIBRARY & TEMPLATES (VIEW / ADD / EDIT MODES + ASSIGN TO CLIENT) -->
     <section id="tabLibrary" class="trainer-tab hidden">
       <div class="card">
-        <div class="card-title" style="margin-bottom:10px;">📚 Готовые программы и база по группам мышц</div>
-        <div class="chips">
-          <span class="pill accent">Спина</span>
-          <span class="pill accent">Ягодицы</span>
-          <span class="pill accent">Грудные</span>
-          <span class="pill accent">Руки</span>
-          <span class="pill accent">Ноги</span>
-          <span class="pill accent">ЛФК</span>
+        <div class="card-head">
+          <span class="card-title">📚 Программы тренировок</span>
+          <div class="chips" style="margin-bottom:0;">
+            <span class="pill accent">Спина</span>
+            <span class="pill accent">Ягодицы</span>
+            <span class="pill accent">Грудные</span>
+            <span class="pill accent">Руки</span>
+            <span class="pill accent">Ноги</span>
+            <span class="pill accent">ЛФК</span>
+          </div>
         </div>
-        <form id="templateForm">
-          <div class="grid-4">
-            <div class="field">
-              <label for="tplProgramName">Название программы *</label>
-              <input id="tplProgramName" type="text" placeholder="Ягодицы + Спина" required />
-            </div>
-            <div class="field">
-              <label for="tplDirection">Группа мышц *</label>
-              <select id="tplDirection">
-                <option value="Спина">Спина</option>
-                <option value="Ягодицы">Ягодицы</option>
-                <option value="Грудные">Грудные</option>
-                <option value="Руки">Руки</option>
-                <option value="Ноги">Ноги</option>
-                <option value="ЛФК">ЛФК</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="tplExercise">Упражнение *</label>
-              <input id="tplExercise" type="text" placeholder="Тяга горизонтального блока" required />
-            </div>
-            <div class="field">
-              <label for="tplDay">День по умолчанию</label>
-              <select id="tplDay">
-                <option value="Понедельник">Понедельник</option>
-                <option value="Вторник">Вторник</option>
-                <option value="Среда">Среда</option>
-                <option value="Четверг">Четверг</option>
-                <option value="Пятница">Пятница</option>
-                <option value="Суббота">Суббота</option>
-                <option value="Воскресенье">Воскресенье</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-3">
-            <div class="field"><label for="tplSets">Подходы</label><input id="tplSets" type="text" value="3" /></div>
-            <div class="field"><label for="tplReps">Повторы / Время</label><input id="tplReps" type="text" value="12" /></div>
-            <div class="field"><label for="tplNote">Комментарий</label><input id="tplNote" type="text" placeholder="Сведение лопаток" /></div>
-          </div>
-          <button class="btn btn-primary btn-sm" type="submit">➕ Добавить упражнение в программу-шаблон</button>
-        </form>
-      </div>
 
-      <div class="card">
-        <div class="card-title" style="margin-bottom:10px;">📋 Сохранённые программы и упражнения</div>
-        <div id="templatesListContainer" class="list-stack"></div>
+        <div class="mode-switch" role="tablist" aria-label="Режим работы с программой">
+          <button type="button" class="mode-btn active" data-progmode="view">👁️ Посмотреть программу</button>
+          <button type="button" class="mode-btn" data-progmode="add">➕ Добавить программу</button>
+          <button type="button" class="mode-btn" data-progmode="edit">✏️ Изменить программу</button>
+        </div>
+
+        <!-- MODE: ADD PROGRAM / EXERCISE -->
+        <div id="progModeAdd" class="prog-mode-panel hidden">
+          <div class="card-title" style="margin-bottom:8px;">➕ Выстроить / добавить упражнение в программу</div>
+          <form id="templateForm">
+            <div class="grid-4">
+              <div class="field">
+                <label for="tplProgramName">Название программы *</label>
+                <input id="tplProgramName" type="text" placeholder="Ягодицы + Спина" required />
+              </div>
+              <div class="field">
+                <label for="tplDirection">Группа мышц *</label>
+                <select id="tplDirection">
+                  <option value="Спина">Спина</option>
+                  <option value="Ягодицы">Ягодицы</option>
+                  <option value="Грудные">Грудные</option>
+                  <option value="Руки">Руки</option>
+                  <option value="Ноги">Ноги</option>
+                  <option value="ЛФК">ЛФК</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tplExercise">Упражнение *</label>
+                <input id="tplExercise" type="text" placeholder="Тяга горизонтального блока" required />
+              </div>
+              <div class="field">
+                <label for="tplDay">День по умолчанию</label>
+                <select id="tplDay">
+                  <option value="Понедельник">Понедельник</option>
+                  <option value="Вторник">Вторник</option>
+                  <option value="Среда">Среда</option>
+                  <option value="Четверг">Четверг</option>
+                  <option value="Пятница">Пятница</option>
+                  <option value="Суббота">Суббота</option>
+                  <option value="Воскресенье">Воскресенье</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label for="tplSets">Подходы</label><input id="tplSets" type="text" value="3" /></div>
+              <div class="field"><label for="tplReps">Повторы / Время</label><input id="tplReps" type="text" value="12" /></div>
+              <div class="field"><label for="tplNote">Комментарий</label><input id="tplNote" type="text" placeholder="Сведение лопаток" /></div>
+            </div>
+            <div class="grid-2" style="align-items:end;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="tplAssignClientSelect">Сразу отправить в программу клиента (опционально)</label>
+                <select id="tplAssignClientSelect">
+                  <option value="">Только в библиотеку программ</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" type="submit">💾 Сохранить в программу</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- MODE: EDIT PROGRAM -->
+        <div id="progModeEdit" class="prog-mode-panel hidden">
+          <div class="card-title" style="margin-bottom:8px;">✏️ Редактировать программу / упражнение</div>
+          <div class="field">
+            <label for="editProgramItemSelect">Выберите упражнение программы для изменения</label>
+            <select id="editProgramItemSelect">
+              <option value="">— Выберите запись —</option>
+            </select>
+          </div>
+          <form id="editTemplateForm">
+            <input id="editTplId" type="hidden" />
+            <input id="editTplClient" type="hidden" />
+            <div class="grid-4">
+              <div class="field">
+                <label for="editTplProgramName">Название программы *</label>
+                <input id="editTplProgramName" type="text" required />
+              </div>
+              <div class="field">
+                <label for="editTplDirection">Группа мышц *</label>
+                <select id="editTplDirection">
+                  <option value="Спина">Спина</option>
+                  <option value="Ягодицы">Ягодицы</option>
+                  <option value="Грудные">Грудные</option>
+                  <option value="Руки">Руки</option>
+                  <option value="Ноги">Ноги</option>
+                  <option value="ЛФК">ЛФК</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="editTplExercise">Упражнение *</label>
+                <input id="editTplExercise" type="text" required />
+              </div>
+              <div class="field">
+                <label for="editTplDay">День недели</label>
+                <select id="editTplDay">
+                  <option value="Понедельник">Понедельник</option>
+                  <option value="Вторник">Вторник</option>
+                  <option value="Среда">Среда</option>
+                  <option value="Четверг">Четверг</option>
+                  <option value="Пятница">Пятница</option>
+                  <option value="Суббота">Суббота</option>
+                  <option value="Воскресенье">Воскресенье</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label for="editTplSets">Подходы</label><input id="editTplSets" type="text" /></div>
+              <div class="field"><label for="editTplReps">Повторы / Время</label><input id="editTplReps" type="text" /></div>
+              <div class="field"><label for="editTplNote">Комментарий</label><input id="editTplNote" type="text" /></div>
+            </div>
+            <button class="btn btn-primary" type="submit">💾 Сохранить изменения</button>
+          </form>
+        </div>
+
+        <!-- MODE: VIEW PROGRAM -->
+        <div id="progModeView" class="prog-mode-panel">
+          <div class="card-head" style="margin-top:4px;">
+            <span class="card-title">📋 Сохранённые программы и упражнения</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="viewProgFilterSelect" style="width:auto; min-width:190px; padding:8px 12px; font-size:14px;">
+                <option value="">Все программы</option>
+              </select>
+              <select id="quickSendProgramClientSelect" style="width:auto; min-width:190px; padding:8px 12px; font-size:14px;">
+                <option value="">Клиент для отправки...</option>
+              </select>
+              <button id="sendFilteredProgramToClientBtn" class="btn btn-primary btn-sm" type="button">📤 Отправить клиенту</button>
+            </div>
+          </div>
+          <div id="templatesListContainer" class="list-stack"></div>
+        </div>
       </div>
     </section>
 
@@ -1444,7 +1620,7 @@
     <section id="cview-kbju" class="client-view hidden">
       <div class="card">
         <div class="card-title" style="margin-bottom:10px;">🥗 Мой ориентир по КБЖУ</div>
-        <div class="stats-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        <div class="kbju-grid-2">
           <div class="stat-box"><div id="cpKbjuKcal" class="stat-val">0</div><div class="stat-lbl">Ккал</div></div>
           <div class="stat-box"><div id="cpKbjuP" class="stat-val">0г</div><div class="stat-lbl">Белки</div></div>
           <div class="stat-box"><div id="cpKbjuF" class="stat-val">0г</div><div class="stat-lbl">Жиры</div></div>
@@ -1497,10 +1673,12 @@
       library: [],
       selectedClientId: null,
       selectedDirection: 'Все',
-      selectedSourceProgram: '',
+      selectedReadyPrograms: new Set(),
       selectedBuilderIds: new Set(),
       selectedNoteTag: 'Все',
       selectedClientProgDir: 'Все',
+      progMode: 'view',
+      selectedViewProgram: '',
       lastSessionUndo: null,
       quoteIdx: 0,
       gymDraft: []
@@ -2113,6 +2291,7 @@
           if (sel && Array.from(sel.options).some(o => o.value === b.dataset.cname)) {
             sel.value = b.dataset.cname;
           }
+          populateProgramExerciseSelect();
           saveLiveFormDraft();
           switchTrainerTab('tabWeights');
         });
@@ -2444,12 +2623,8 @@
         copyToClipboard(document.getElementById('ovSummaryText').value, 'Сводка скопирована');
       });
 
-      // Multi-exercise builder by muscle group & program
+      // Multi-program composer (2-3 ready programs + individual exercises)
       renderDirectionChips();
-      document.getElementById('sourceProgramFilter').addEventListener('change', (e) => {
-        state.selectedSourceProgram = e.target.value;
-        renderBuilderChecklist();
-      });
 
       document.getElementById('selectAllBuilderBtn').addEventListener('click', () => {
         const items = getBuilderCandidates();
@@ -2459,6 +2634,8 @@
 
       document.getElementById('clearBuilderBtn').addEventListener('click', () => {
         state.selectedBuilderIds.clear();
+        state.selectedReadyPrograms.clear();
+        renderMultiReadyPrograms();
         renderBuilderChecklist();
       });
 
@@ -2468,14 +2645,18 @@
         const candidates = getBuilderCandidates();
         const chosen = candidates.filter((item, idx) => state.selectedBuilderIds.has(getCandidateKey(item, idx)));
         if (!chosen.length) {
-          showToast('Отметьте хотя бы одно упражнение');
+          showToast('Отметьте хотя бы одно упражнение или готовую программу');
           return;
         }
         const dayOfWeek = document.getElementById('assignDaySelect').value;
         const customProgName = document.getElementById('assignProgramNameInput').value.trim();
+        const chosenGroupNames = Array.from(new Set(chosen.map(getProgramGroupName).filter(Boolean)));
+        const defaultCombinedName = chosenGroupNames.length > 1
+          ? chosenGroupNames.slice(0, 3).join(' + ')
+          : (chosenGroupNames[0] || 'Программа');
 
         for (const tpl of chosen) {
-          const progLabel = customProgName || tpl['Название_программы'] || tpl['Программа'] || tpl['Направление'] || 'Программа';
+          const progLabel = customProgName || defaultCombinedName;
           const mergedNote = [progLabel ? `[${progLabel}]` : '', tpl['Заметка'] || ''].filter(Boolean).join(' ');
           await apiPost({
             action: 'add_program',
@@ -2484,7 +2665,7 @@
             exercise: tpl['Упражнение'],
             sets: tpl['Подходы'] || '3',
             reps: tpl['Повторы / Время'] || '12',
-            format: tpl['Формат'] || progLabel,
+            format: progLabel,
             note: mergedNote,
             muscleGroup: tpl['Направление'] || tpl['Мышечная группа'] || 'Общее',
             direction: tpl['Направление'] || tpl['Мышечная группа'] || 'Общее',
@@ -2494,9 +2675,10 @@
         }
 
         state.selectedBuilderIds.clear();
+        state.selectedReadyPrograms.clear();
         document.getElementById('assignProgramNameInput').value = '';
         await loadTrainerData();
-        showToast(`Добавлено упражнений: ${chosen.length}`);
+        showToast(`Назначено упражнений: ${chosen.length}`);
       });
 
       document.getElementById('clientProgramForm').addEventListener('submit', async (e) => {
@@ -2726,7 +2908,7 @@
       document.getElementById('ovAnamnesisBox').innerHTML =
         `<b>🩺 Анамнез и ограничения:</b> ${anamnesis ? escapeText(anamnesis) : 'Особых ограничений не указано.'}`;
 
-      renderSourceProgramSelect();
+      renderMultiReadyPrograms();
       renderBuilderChecklist();
 
       // Client programs
@@ -2848,22 +3030,76 @@
       if (state.selectedDirection !== 'Все') {
         list = list.filter(t => (t['Направление'] || t['Мышечная группа'] || '').toString().trim() === state.selectedDirection);
       }
-      if (state.selectedSourceProgram) {
-        list = list.filter(t => getProgramGroupName(t) === state.selectedSourceProgram);
+      if (state.selectedReadyPrograms.size > 0) {
+        list = list.filter(t => state.selectedReadyPrograms.has(getProgramGroupName(t)));
       }
       return list;
     }
 
-    function renderSourceProgramSelect() {
-      const sel = document.getElementById('sourceProgramFilter');
-      if (!sel) return;
-      const tpls = state.programs.filter(isTemplateRow);
-      const names = Array.from(new Set(tpls.map(getProgramGroupName).filter(Boolean)));
-      const prev = state.selectedSourceProgram;
-      sel.innerHTML = '<option value="">Все готовые программы и шаблоны</option>' +
-        names.map(n => `<option value="${escapeText(n)}">${escapeText(n)}</option>`).join('');
-      if (prev && names.includes(prev)) sel.value = prev;
-      else state.selectedSourceProgram = '';
+    function renderMultiReadyPrograms() {
+      const wrap = document.getElementById('multiReadyProgramsList');
+      if (!wrap) return;
+      let tpls = state.programs.filter(isTemplateRow);
+      if (state.selectedDirection !== 'Все') {
+        tpls = tpls.filter(t => (t['Направление'] || t['Мышечная группа'] || '').toString().trim() === state.selectedDirection);
+      }
+
+      const grouped = new Map();
+      tpls.forEach(t => {
+        const gName = getProgramGroupName(t);
+        if (!grouped.has(gName)) grouped.set(gName, []);
+        grouped.get(gName).push(t);
+      });
+
+      const entries = Array.from(grouped.entries());
+      if (!entries.length) {
+        wrap.innerHTML = '<div class="muted">Готовых программ пока нет — создайте их во вкладке «Программы».</div>';
+        return;
+      }
+
+      wrap.innerHTML = entries.map(([gName, rows]) => {
+        const isChecked = state.selectedReadyPrograms.has(gName);
+        const dirs = Array.from(new Set(rows.map(r => r['Направление'] || r['Мышечная группа']).filter(Boolean))).join(', ');
+        return `
+          <label class="item-row clickable" style="margin:0; cursor:pointer; padding:10px 12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <input type="checkbox" class="ready-prog-chk" data-gname="${escapeText(gName)}" ${isChecked ? 'checked' : ''} style="width:19px; height:19px; accent-color:var(--accent);" />
+              <div>
+                <div style="font-weight:700;">${escapeText(gName)} <span class="pill accent">${rows.length} упр.</span></div>
+                <div class="muted">${escapeText(dirs)}</div>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.ready-prog-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const gName = chk.dataset.gname;
+          if (chk.checked) {
+            if (state.selectedReadyPrograms.size >= 3) {
+              chk.checked = false;
+              showToast('Можно выбрать до 3 готовых программ за раз');
+              return;
+            }
+            state.selectedReadyPrograms.add(gName);
+            // Automatically select all exercises from this program
+            state.programs.filter(isTemplateRow).forEach((t, idx) => {
+              if (getProgramGroupName(t) === gName) {
+                state.selectedBuilderIds.add(getCandidateKey(t, idx));
+              }
+            });
+          } else {
+            state.selectedReadyPrograms.delete(gName);
+            state.programs.filter(isTemplateRow).forEach((t, idx) => {
+              if (getProgramGroupName(t) === gName) {
+                state.selectedBuilderIds.delete(getCandidateKey(t, idx));
+              }
+            });
+          }
+          renderBuilderChecklist();
+        });
+      });
     }
 
     function renderDirectionChips() {
@@ -2876,6 +3112,7 @@
         b.addEventListener('click', () => {
           state.selectedDirection = b.dataset.dir;
           renderDirectionChips();
+          renderMultiReadyPrograms();
           renderBuilderChecklist();
         });
       });
@@ -2887,10 +3124,10 @@
       if (!box) return;
 
       const list = getBuilderCandidates();
-      if (countPill) countPill.textContent = `Выбрано: ${state.selectedBuilderIds.size}`;
+      if (countPill) countPill.textContent = `Выбрано упр.: ${state.selectedBuilderIds.size}`;
 
       if (!list.length) {
-        box.innerHTML = '<div class="muted">Нет упражнений по выбранному направлению или программе. Добавьте их во вкладке «Программы».</div>';
+        box.innerHTML = '<div class="muted">Нет упражнений по выбранному фильтру.</div>';
         return;
       }
 
@@ -2917,16 +3154,52 @@
           const k = chk.dataset.key;
           if (chk.checked) state.selectedBuilderIds.add(k);
           else state.selectedBuilderIds.delete(k);
-          if (countPill) countPill.textContent = `Выбрано: ${state.selectedBuilderIds.size}`;
+          if (countPill) countPill.textContent = `Выбрано упр.: ${state.selectedBuilderIds.size}`;
         });
       });
     }
 
-    // Weights tab + Gym Draft
+    // Weights tab + Program Exercise Selector + Gym Draft
+    function populateProgramExerciseSelect() {
+      const clientSel = document.getElementById('logClientSelect');
+      const exSel = document.getElementById('logProgramExerciseSelect');
+      if (!clientSel || !exSel) return;
+      const clientName = (clientSel.value || '').trim().toLowerCase();
+
+      const clientProgs = state.programs.filter(p =>
+        !isTemplateRow(p) &&
+        (p['Клиент'] || '').toString().trim().toLowerCase() === clientName
+      );
+
+      exSel.innerHTML = '<option value="">— Выберите из программы клиента —</option>' +
+        clientProgs.map((p, idx) => {
+          const exName = p['Упражнение'] || '';
+          const sets = p['Подходы'] || '4';
+          const dir = p['Направление'] || p['Мышечная группа'] || '';
+          return `<option value="${idx}" data-exercise="${escapeText(exName)}" data-sets="${escapeText(sets)}" data-note="${escapeText(p['Заметка'] || '')}">${escapeText(exName)}${dir ? ' (' + escapeText(dir) + ')' : ''}</option>`;
+        }).join('');
+    }
+
     function initWeightsTab() {
       document.getElementById('logDateInput').value = todayISO();
 
-      ['logClientSelect', 'logDateInput', 'logExerciseInput', 'logSetsInput', 'logWeightInput', 'logNoteInput'].forEach(id => {
+      document.getElementById('logClientSelect').addEventListener('change', () => {
+        populateProgramExerciseSelect();
+        saveLiveFormDraft();
+      });
+
+      document.getElementById('logProgramExerciseSelect').addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions && e.target.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        document.getElementById('logExerciseInput').value = opt.dataset.exercise || '';
+        if (opt.dataset.sets) document.getElementById('logSetsInput').value = opt.dataset.sets;
+        if (opt.dataset.note && !document.getElementById('logNoteInput').value.trim()) {
+          document.getElementById('logNoteInput').value = opt.dataset.note;
+        }
+        saveLiveFormDraft();
+      });
+
+      ['logDateInput', 'logExerciseInput', 'logSetsInput', 'logWeightInput', 'logNoteInput'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.addEventListener('input', saveLiveFormDraft);
@@ -2952,6 +3225,7 @@
         document.getElementById('logExerciseInput').value = '';
         document.getElementById('logWeightInput').value = '';
         document.getElementById('logNoteInput').value = '';
+        document.getElementById('logProgramExerciseSelect').value = '';
         saveLiveFormDraft();
         showToast('Добавлено в локальный черновик');
       });
@@ -3023,6 +3297,7 @@
           document.getElementById('logExerciseInput').value = '';
           document.getElementById('logWeightInput').value = '';
           document.getElementById('logNoteInput').value = '';
+          document.getElementById('logProgramExerciseSelect').value = '';
           localStorage.removeItem(DRAFT_STORAGE_KEY + '_live');
           saveLiveFormDraft();
           await loadTrainerData();
@@ -3040,6 +3315,7 @@
       const curVal = sel.value;
       sel.innerHTML = state.clients.map(c => `<option value="${escapeText(c['Имя'])}">${escapeText(c['Имя'])}</option>`).join('');
       if (curVal && Array.from(sel.options).some(o => o.value === curVal)) sel.value = curVal;
+      populateProgramExerciseSelect();
       restoreLiveFormDraft();
       saveLiveFormDraft();
 
@@ -3141,8 +3417,81 @@
       });
     }
 
-    // Templates tab
+    // Templates tab (View / Add / Edit modes)
+    function setProgMode(mode) {
+      state.progMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.progmode === mode);
+      });
+      document.getElementById('progModeView').classList.toggle('hidden', mode !== 'view');
+      document.getElementById('progModeAdd').classList.toggle('hidden', mode !== 'add');
+      document.getElementById('progModeEdit').classList.toggle('hidden', mode !== 'edit');
+    }
+
+    function fillEditProgramFormById(itemId) {
+      const row = state.programs.find(p => String(p['ID_упражнения']) === String(itemId));
+      if (!row) return;
+      setProgMode('edit');
+      document.getElementById('editProgramItemSelect').value = String(itemId);
+      document.getElementById('editTplId').value = row['ID_упражнения'] || '';
+      document.getElementById('editTplClient').value = row['Клиент'] || 'ШАБЛОН';
+      document.getElementById('editTplProgramName').value = getProgramGroupName(row);
+      document.getElementById('editTplDirection').value = row['Направление'] || row['Мышечная группа'] || 'Спина';
+      document.getElementById('editTplExercise').value = row['Упражнение'] || '';
+      document.getElementById('editTplDay').value = row['День недели'] || 'Понедельник';
+      document.getElementById('editTplSets').value = row['Подходы'] || '3';
+      document.getElementById('editTplReps').value = row['Повторы / Время'] || '12';
+      document.getElementById('editTplNote').value = row['Заметка'] || '';
+    }
+
     function initTemplatesTab() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setProgMode(btn.dataset.progmode));
+      });
+
+      document.getElementById('viewProgFilterSelect').addEventListener('change', (e) => {
+        state.selectedViewProgram = e.target.value;
+        renderTemplatesListOnly();
+      });
+
+      document.getElementById('editProgramItemSelect').addEventListener('change', (e) => {
+        if (e.target.value) fillEditProgramFormById(e.target.value);
+      });
+
+      document.getElementById('sendFilteredProgramToClientBtn').addEventListener('click', async () => {
+        const clientName = document.getElementById('quickSendProgramClientSelect').value;
+        if (!clientName) {
+          showToast('Выберите клиента для отправки программы');
+          return;
+        }
+        const tpls = state.programs.filter(isTemplateRow);
+        const toSend = state.selectedViewProgram
+          ? tpls.filter(t => getProgramGroupName(t) === state.selectedViewProgram)
+          : tpls;
+        if (!toSend.length) {
+          showToast('Нет упражнений для отправки');
+          return;
+        }
+        for (const tpl of toSend) {
+          await apiPost({
+            action: 'add_program',
+            trainer: state.trainer.key,
+            client: clientName,
+            exercise: tpl['Упражнение'],
+            sets: tpl['Подходы'] || '3',
+            reps: tpl['Повторы / Время'] || '12',
+            format: getProgramGroupName(tpl),
+            note: tpl['Заметка'] || '',
+            muscleGroup: tpl['Направление'] || tpl['Мышечная группа'] || 'Общее',
+            direction: tpl['Направление'] || tpl['Мышечная группа'] || 'Общее',
+            dayOfWeek: tpl['День недели'] || 'Понедельник',
+            isTemplate: false
+          });
+        }
+        await loadTrainerData();
+        showToast(`Программа отправлена клиенту ${clientName} (${toSend.length} упр.)`);
+      });
+
       document.getElementById('templateForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const progName = document.getElementById('tplProgramName').value.trim();
@@ -3153,6 +3502,7 @@
         const reps = document.getElementById('tplReps').value.trim();
         const noteRaw = document.getElementById('tplNote').value.trim();
         const fullNote = [progName ? `[${progName}]` : '', noteRaw].filter(Boolean).join(' ');
+        const targetClient = document.getElementById('tplAssignClientSelect').value;
 
         await apiPost({
           action: 'add_program',
@@ -3168,37 +3518,137 @@
           dayOfWeek,
           isTemplate: true
         });
+
+        if (targetClient) {
+          await apiPost({
+            action: 'add_program',
+            trainer: state.trainer.key,
+            client: targetClient,
+            exercise,
+            sets,
+            reps,
+            format: progName || 'Программа',
+            note: fullNote,
+            muscleGroup: direction,
+            direction,
+            dayOfWeek,
+            isTemplate: false
+          });
+        }
+
         document.getElementById('tplExercise').value = '';
         document.getElementById('tplNote').value = '';
         await loadTrainerData();
-        showToast('Упражнение добавлено в программу');
+        setProgMode('view');
+        showToast(targetClient ? `Добавлено в программу и отправлено клиенту ${targetClient}` : 'Упражнение добавлено в программу');
+      });
+
+      document.getElementById('editTemplateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editTplId').value.trim();
+        if (!id) {
+          showToast('Выберите упражнение для изменения');
+          return;
+        }
+        const progName = document.getElementById('editTplProgramName').value.trim();
+        const direction = document.getElementById('editTplDirection').value;
+        const exercise = document.getElementById('editTplExercise').value.trim();
+        const dayOfWeek = document.getElementById('editTplDay').value;
+        const sets = document.getElementById('editTplSets').value.trim();
+        const reps = document.getElementById('editTplReps').value.trim();
+        const note = document.getElementById('editTplNote').value.trim();
+        const clientVal = document.getElementById('editTplClient').value || 'ШАБЛОН';
+        const isTpl = clientVal.toUpperCase() === 'ШАБЛОН';
+
+        await apiPost({
+          action: 'update_program',
+          id,
+          trainer: state.trainer.key,
+          client: clientVal,
+          exercise,
+          sets,
+          reps,
+          format: progName || 'Шаблон',
+          note,
+          muscleGroup: direction,
+          direction,
+          dayOfWeek,
+          isTemplate: isTpl
+        });
+        await loadTrainerData();
+        setProgMode('view');
+        showToast('Программа обновлена');
       });
     }
 
-    function renderTemplatesTab() {
-      renderSourceProgramSelect();
-      renderBuilderChecklist();
+    function renderTemplatesListOnly() {
       const tpls = state.programs.filter(isTemplateRow);
+      const filtered = state.selectedViewProgram
+        ? tpls.filter(t => getProgramGroupName(t) === state.selectedViewProgram)
+        : tpls;
+
       const container = document.getElementById('templatesListContainer');
-      container.innerHTML = tpls.length
-        ? tpls.map(t => `
+      container.innerHTML = filtered.length
+        ? filtered.map(t => `
             <div class="item-row">
               <div>
                 <div style="font-weight:700;">${escapeText(t['Упражнение'])} <span class="pill accent">${escapeText(t['Направление'] || t['Мышечная группа'] || 'Общее')}</span> <span class="pill">${escapeText(getProgramGroupName(t))}</span></div>
                 <div class="muted">${escapeText(t['Подходы'] || '3')} подх. × ${escapeText(t['Повторы / Время'] || '12')} · ${escapeText(t['День недели'] || '')}${t['Заметка'] ? ' · ' + escapeText(t['Заметка']) : ''}</div>
               </div>
-              <button class="btn btn-danger btn-sm del-tpl-btn" data-tid="${escapeText(t['ID_упражнения'])}" type="button">🗑️ Удалить</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm edit-tpl-btn" data-tid="${escapeText(t['ID_упражнения'])}" type="button">✏️ Изменить</button>
+                <button class="btn btn-danger btn-sm del-tpl-btn" data-tid="${escapeText(t['ID_упражнения'])}" type="button">🗑️ Удалить</button>
+              </div>
             </div>
           `).join('')
-        : '<div class="muted">Шаблонов пока нет.</div>';
+        : '<div class="muted">Программ пока нет. Переключитесь в «➕ Добавить программу», чтобы выстроить первую.</div>';
+
+      container.querySelectorAll('.edit-tpl-btn').forEach(b => {
+        b.addEventListener('click', () => fillEditProgramFormById(b.dataset.tid));
+      });
 
       container.querySelectorAll('.del-tpl-btn').forEach(b => {
         b.addEventListener('click', async () => {
           await apiPost({ action: 'delete_program', id: b.dataset.tid, trainer: state.trainer.key });
           await loadTrainerData();
-          showToast('Шаблон удалён');
+          showToast('Упражнение удалено');
         });
       });
+    }
+
+    function renderTemplatesTab() {
+      renderMultiReadyPrograms();
+      renderBuilderChecklist();
+
+      const tpls = state.programs.filter(isTemplateRow);
+      const progNames = Array.from(new Set(tpls.map(getProgramGroupName).filter(Boolean)));
+      const filterSel = document.getElementById('viewProgFilterSelect');
+      const prevFilter = state.selectedViewProgram;
+      filterSel.innerHTML = '<option value="">Все программы</option>' +
+        progNames.map(n => `<option value="${escapeText(n)}">${escapeText(n)}</option>`).join('');
+      if (prevFilter && progNames.includes(prevFilter)) filterSel.value = prevFilter;
+      else state.selectedViewProgram = '';
+
+      const clientOptionsHtml = '<option value="">Клиент для отправки...</option>' +
+        state.clients.map(c => `<option value="${escapeText(c['Имя'])}">${escapeText(c['Имя'])}</option>`).join('');
+      const quickClientSel = document.getElementById('quickSendProgramClientSelect');
+      const prevQuick = quickClientSel.value;
+      quickClientSel.innerHTML = clientOptionsHtml;
+      if (prevQuick && Array.from(quickClientSel.options).some(o => o.value === prevQuick)) quickClientSel.value = prevQuick;
+
+      const tplAssignSel = document.getElementById('tplAssignClientSelect');
+      const prevAssign = tplAssignSel.value;
+      tplAssignSel.innerHTML = '<option value="">Только в библиотеку программ</option>' +
+        state.clients.map(c => `<option value="${escapeText(c['Имя'])}">${escapeText(c['Имя'])}</option>`).join('');
+      if (prevAssign && Array.from(tplAssignSel.options).some(o => o.value === prevAssign)) tplAssignSel.value = prevAssign;
+
+      const editSel = document.getElementById('editProgramItemSelect');
+      const prevEditId = editSel.value;
+      editSel.innerHTML = '<option value="">— Выберите запись —</option>' +
+        tpls.map(t => `<option value="${escapeText(t['ID_упражнения'])}">${escapeText(getProgramGroupName(t))} · ${escapeText(t['Упражнение'])}</option>`).join('');
+      if (prevEditId && Array.from(editSel.options).some(o => o.value === prevEditId)) editSel.value = prevEditId;
+
+      renderTemplatesListOnly();
     }
 
     // Client Portal Render
