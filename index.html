@@ -2396,8 +2396,7 @@
         if (grown.length) {
           lines.push('Выросли веса: ' + grown.map(g => `${g.exercise} (+${g.diff} кг)`).join(', '));
         }
-        document.getElementById('ovSummaryText').value = lines.join('
-');
+        document.getElementById('ovSummaryText').value = lines.join('\n');
         document.getElementById('ovSummaryOutput').classList.remove('hidden');
       });
 
