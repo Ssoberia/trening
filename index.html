@@ -386,6 +386,11 @@
       transform: scale(0.98);
     }
 
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .btn-primary {
       background: var(--accent);
       color: var(--accent-ink);
@@ -716,9 +721,9 @@
         </div>
         <div class="field">
           <label for="trainerPinInput">PIN-код (от 4 символов)</label>
-          <input id="trainerPinInput" type="password" placeholder="••••" required />
+          <input id="trainerPinInput" type="password" placeholder="••••" minlength="4" required />
         </div>
-        <button class="btn btn-primary" style="width:100%;" type="submit">🔐 Войти как тренер</button>
+        <button id="trainerLoginSubmitBtn" class="btn btn-primary" style="width:100%;" type="submit">🔐 Войти как тренер</button>
       </form>
 
       <form id="clientAuthForm" class="hidden">
@@ -726,7 +731,7 @@
           <label for="clientCodeInput">Персональный код клиента</label>
           <input id="clientCodeInput" type="text" placeholder="Например: ANNA-482" required />
         </div>
-        <button class="btn btn-primary" style="width:100%;" type="submit">🔓 Открыть мой кабинет</button>
+        <button id="clientLoginSubmitBtn" class="btn btn-primary" style="width:100%;" type="submit">🔓 Открыть мой кабинет</button>
       </form>
 
       <div id="authError" class="alert-box hidden" style="margin-top:12px;"></div>
@@ -1616,8 +1621,14 @@
       Object.entries(paramsObj).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
       });
-      const res = await fetch(url.toString(), { method: 'GET' });
-      return res.json();
+      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error('Некорректный ответ API (ожидался JSON)');
+      }
     }
 
     async function apiPost(payload) {
@@ -1625,10 +1636,22 @@
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          throw new Error('Некорректный ответ API (ожидался JSON)');
+        }
+        if (data && data.error && data.ok === undefined && data.status === undefined) {
+          setSyncPill('⚠️ Ошибка API', 'warn');
+          throw new Error(data.error);
+        }
         setSyncPill('✅ Синхронизировано', 'ok');
         return data;
       } catch (err) {
@@ -1795,29 +1818,51 @@
       fTrainer.addEventListener('submit', async (e) => {
         e.preventDefault();
         errBox.classList.add('hidden');
+        const btn = document.getElementById('trainerLoginSubmitBtn');
         const tgHandle = document.getElementById('trainerHandleInput').value.trim();
         const pin = document.getElementById('trainerPinInput').value.trim();
+        if (!tgHandle || pin.length < 4) {
+          errBox.textContent = 'Введите ник в Telegram и PIN-код от 4 символов';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '⏳ Входим...';
         try {
           const res = await apiPost({ action: 'auth_trainer', tgHandle, pin });
-          if (!res.ok) {
+          if (res && res.ok === false) {
             errBox.textContent = res.error || 'Ошибка входа';
             errBox.classList.remove('hidden');
             return;
           }
-          state.trainer = { key: res.trainerKey, name: res.displayName };
+          const trainerKey = res?.trainerKey || tgHandle.replace(/^@/, '') || 'trainer';
+          const displayName = res?.displayName || tgHandle;
+          state.trainer = { key: trainerKey, name: displayName };
           localStorage.setItem('trainerSession', JSON.stringify(state.trainer));
           await enterTrainerMode();
         } catch (err) {
-          errBox.textContent = 'Не удалось подключиться к серверу';
+          errBox.textContent = err?.message || 'Не удалось подключиться к серверу';
           errBox.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔐 Войти как тренер';
         }
       });
 
       fClient.addEventListener('submit', async (e) => {
         e.preventDefault();
         errBox.classList.add('hidden');
+        const btn = document.getElementById('clientLoginSubmitBtn');
         const code = normalizeCode(document.getElementById('clientCodeInput').value);
-        await openClientPortalByCode(code, errBox);
+        if (!code) return;
+        btn.disabled = true;
+        btn.textContent = '⏳ Открываем...';
+        try {
+          await openClientPortalByCode(code, errBox);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔓 Открыть мой кабинет';
+        }
       });
 
       document.getElementById('logoutTrainerBtn').addEventListener('click', () => {
@@ -1825,6 +1870,7 @@
         localStorage.removeItem('trainerSession');
         document.getElementById('trainerApp').classList.add('hidden');
         document.getElementById('authScreen').classList.remove('hidden');
+        showToast('Вы вышли из кабинета тренера');
       });
 
       document.getElementById('logoutClientBtn').addEventListener('click', () => {
@@ -1832,6 +1878,7 @@
         localStorage.removeItem('clientCodeSession');
         document.getElementById('clientApp').classList.add('hidden');
         document.getElementById('authScreen').classList.remove('hidden');
+        showToast('Вы вышли из кабинета клиента');
       });
     }
 
@@ -1839,16 +1886,27 @@
       if (!code) return;
       try {
         const res = await apiGet({ clientCode: code });
-        if (!res.ok) {
+        if (!res || res.ok === false || (!res.client && !res.name && !res['Имя'])) {
+          const msg = res?.error || 'Код клиента не найден';
           if (errBox) {
-            errBox.textContent = res.error || 'Код клиента не найден';
+            errBox.textContent = msg;
             errBox.classList.remove('hidden');
           } else {
-            showToast(res.error || 'Код клиента не найден');
+            showToast(msg);
           }
           return;
         }
-        state.clientPortal = res;
+        const normalizedPortal = res.client
+          ? res
+          : {
+              ok: true,
+              client: res,
+              notes: res.notes || [],
+              programs: res.programs || [],
+              progress: res.progress || [],
+              measurements: res.measurements || []
+            };
+        state.clientPortal = normalizedPortal;
         localStorage.setItem('clientCodeSession', code);
         document.getElementById('splashScreen').classList.add('hidden');
         document.getElementById('authScreen').classList.add('hidden');
@@ -1857,8 +1915,10 @@
         renderClientPortal();
       } catch (err) {
         if (errBox) {
-          errBox.textContent = 'Ошибка загрузки кабинета клиента';
+          errBox.textContent = err?.message || 'Ошибка загрузки кабинета клиента';
           errBox.classList.remove('hidden');
+        } else {
+          showToast('Ошибка загрузки кабинета клиента');
         }
       }
     }
@@ -1877,13 +1937,13 @@
       setSyncPill('⏳ Загрузка...', 'info');
       try {
         const data = await apiGet({ trainer: state.trainer.key });
-        state.clients = data.clients || [];
-        state.programs = data.programs || [];
-        state.logs = data.logs || [];
-        state.progress = data.progress || [];
-        state.measurements = data.measurements || [];
-        state.notes = data.notes || [];
-        state.library = data.library || [];
+        state.clients = Array.isArray(data.clients) ? data.clients : [];
+        state.programs = Array.isArray(data.programs) ? data.programs : [];
+        state.logs = Array.isArray(data.logs) ? data.logs : [];
+        state.progress = Array.isArray(data.progress) ? data.progress : [];
+        state.measurements = Array.isArray(data.measurements) ? data.measurements : [];
+        state.notes = Array.isArray(data.notes) ? data.notes : [];
+        state.library = Array.isArray(data.library) ? data.library : [];
         setSyncPill('✅ Синхронизировано', 'ok');
         renderAllTrainerViews();
       } catch (err) {
@@ -2048,7 +2108,10 @@
       });
       upContainer.querySelectorAll('.quick-weight-btn').forEach(b => {
         b.addEventListener('click', () => {
-          document.getElementById('logClientSelect').value = b.dataset.cname;
+          const sel = document.getElementById('logClientSelect');
+          if (sel && Array.from(sel.options).some(o => o.value === b.dataset.cname)) {
+            sel.value = b.dataset.cname;
+          }
           saveLiveFormDraft();
           switchTrainerTab('tabWeights');
         });
@@ -2064,28 +2127,35 @@
     async function markClientSession(clientId, undo = false) {
       const client = state.clients.find(c => String(c['ID_клиента']) === String(clientId));
       if (!client) return;
-      const res = await apiPost({
-        action: 'mark_session',
-        clientId: client['ID_клиента'],
-        clientName: client['Имя'],
-        date: todayISO(),
-        undo
-      });
-      if (res.status === 'ok') {
-        client['Осталось_тренировок'] = res.sessionsLeft;
-        client['Завершено_тренировок'] = res.sessionsCompleted;
-        if (!undo) {
-          client['Дата_последней_тренировки'] = res.lastSessionDate;
-          state.lastSessionUndo = { clientId: client['ID_клиента'], name: client['Имя'] };
-          const banner = document.getElementById('undoBanner');
-          document.getElementById('undoText').textContent = `Отмечена тренировка: ${client['Имя']} (осталось ${res.sessionsLeft})`;
-          banner.classList.remove('hidden');
-        } else {
-          document.getElementById('undoBanner').classList.add('hidden');
+      try {
+        const res = await apiPost({
+          action: 'mark_session',
+          trainer: state.trainer?.key || '',
+          clientId: client['ID_клиента'],
+          clientName: client['Имя'],
+          date: todayISO(),
+          undo
+        });
+        if (res && (res.status === 'ok' || res.ok)) {
+          const curLeft = Number(client['Осталось_тренировок'] || 0);
+          const curDone = Number(client['Завершено_тренировок'] || 0);
+          client['Осталось_тренировок'] = res.sessionsLeft !== undefined ? res.sessionsLeft : (undo ? curLeft + 1 : Math.max(0, curLeft - 1));
+          client['Завершено_тренировок'] = res.sessionsCompleted !== undefined ? res.sessionsCompleted : (undo ? Math.max(0, curDone - 1) : curDone + 1);
+          if (!undo) {
+            client['Дата_последней_тренировки'] = res.lastSessionDate || todayISO();
+            state.lastSessionUndo = { clientId: client['ID_клиента'], name: client['Имя'] };
+            const banner = document.getElementById('undoBanner');
+            document.getElementById('undoText').textContent = `Отмечена тренировка: ${client['Имя']} (осталось ${client['Осталось_тренировок']})`;
+            banner.classList.remove('hidden');
+          } else {
+            document.getElementById('undoBanner').classList.add('hidden');
+          }
+          renderHome();
+          if (String(state.selectedClientId) === String(clientId)) renderClientDetail(client);
+          showToast(undo ? 'Отметка отменена' : 'Тренировка отмечена');
         }
-        renderHome();
-        if (String(state.selectedClientId) === String(clientId)) renderClientDetail(client);
-        showToast(undo ? 'Отметка отменена' : 'Тренировка отмечена');
+      } catch (_) {
+        showToast('Не удалось обновить отметку тренировки');
       }
     }
 
@@ -2098,17 +2168,22 @@
     async function renewClientPackage(clientId, addSessions) {
       const client = state.clients.find(c => String(c['ID_клиента']) === String(clientId));
       if (!client) return;
-      const res = await apiPost({
-        action: 'renew_package',
-        clientId: client['ID_клиента'],
-        addSessions
-      });
-      if (res.status === 'ok') {
-        client['Пакет_всего'] = res.packageTotal;
-        client['Осталось_тренировок'] = res.sessionsLeft;
-        renderHome();
-        if (String(state.selectedClientId) === String(clientId)) renderClientDetail(client);
-        showToast(`Добавлено ${addSessions} занятий`);
+      try {
+        const res = await apiPost({
+          action: 'renew_package',
+          trainer: state.trainer?.key || '',
+          clientId: client['ID_клиента'],
+          addSessions
+        });
+        if (res && (res.status === 'ok' || res.ok)) {
+          client['Пакет_всего'] = res.packageTotal !== undefined ? res.packageTotal : Number(client['Пакет_всего'] || 0) + addSessions;
+          client['Осталось_тренировок'] = res.sessionsLeft !== undefined ? res.sessionsLeft : Number(client['Осталось_тренировок'] || 0) + addSessions;
+          renderHome();
+          if (String(state.selectedClientId) === String(clientId)) renderClientDetail(client);
+          showToast(`Добавлено ${addSessions} занятий`);
+        }
+      } catch (_) {
+        showToast('Не удалось продлить пакет');
       }
     }
 
@@ -2194,13 +2269,17 @@
           allowClientKbju: existing && existing['Разрешить_клиенту_КБЖУ'] === 'Да'
         };
 
-        const res = await apiPost(payload);
-        if (res.status === 'ok') {
-          form.classList.add('hidden');
-          resetClientForm();
-          await loadTrainerData();
-          if (editId) openClientById(editId);
-          showToast(`Клиент сохранён · Код: ${accessCode}`);
+        try {
+          const res = await apiPost(payload);
+          if (res && (res.status === 'ok' || res.ok || res.id)) {
+            form.classList.add('hidden');
+            resetClientForm();
+            await loadTrainerData();
+            if (editId) openClientById(editId);
+            showToast(`Клиент сохранён · Код: ${accessCode}`);
+          }
+        } catch (_) {
+          showToast('Ошибка при сохранении клиента');
         }
       });
 
@@ -2216,41 +2295,44 @@
         const client = state.clients.find(c => String(c['ID_клиента']) === String(state.selectedClientId));
         if (!client) return;
         const code = normalizeCode(client['Код_доступа']) || generateClientCode(client['Имя']);
-        navigator.clipboard?.writeText(code);
-        showToast(`Код ${code} скопирован`);
+        copyToClipboard(code, `Код ${code} скопирован`);
       });
 
       document.getElementById('regenClientCodeBtn').addEventListener('click', async () => {
         const client = state.clients.find(c => String(c['ID_клиента']) === String(state.selectedClientId));
         if (!client) return;
         const newCode = generateClientCode(client['Имя']);
-        await apiPost({
-          action: 'save_client',
-          id: client['ID_клиента'],
-          trainer: state.trainer.key,
-          name: client['Имя'],
-          birthYear: client['Год_рождения'] || '',
-          weight: client['Вес'] || '',
-          gender: client['Пол'] || 'Женский',
-          goal: client['Цель'] || 'Общий тонус',
-          anamnesis: client['Анамнез'] || '',
-          packageTotal: Number(client['Пакет_всего'] || 0),
-          sessionsLeft: Number(client['Осталось_тренировок'] || 0),
-          sessionsCompleted: Number(client['Завершено_тренировок'] || 0),
-          lastSessionDate: client['Дата_последней_тренировки'] || '',
-          nextDay: client['Ближайший_день'] || 'Понедельник',
-          nextTime: client['Ближайшее_время'] || '',
-          accessCode: newCode,
-          kcal: client['Ккал'],
-          protein: client['Белки'],
-          fat: client['Жиры'],
-          carbs: client['Углеводы'],
-          kbjuManual: client['КБЖУ_вручную'] === 'Да',
-          allowClientKbju: client['Разрешить_клиенту_КБЖУ'] === 'Да'
-        });
-        await loadTrainerData();
-        openClientById(client['ID_клиента']);
-        showToast(`Новый код доступа: ${newCode}`);
+        try {
+          await apiPost({
+            action: 'save_client',
+            id: client['ID_клиента'],
+            trainer: state.trainer.key,
+            name: client['Имя'],
+            birthYear: client['Год_рождения'] || '',
+            weight: client['Вес'] || '',
+            gender: client['Пол'] || 'Женский',
+            goal: client['Цель'] || 'Общий тонус',
+            anamnesis: client['Анамнез'] || '',
+            packageTotal: Number(client['Пакет_всего'] || 0),
+            sessionsLeft: Number(client['Осталось_тренировок'] || 0),
+            sessionsCompleted: Number(client['Завершено_тренировок'] || 0),
+            lastSessionDate: client['Дата_последней_тренировки'] || '',
+            nextDay: client['Ближайший_день'] || 'Понедельник',
+            nextTime: client['Ближайшее_время'] || '',
+            accessCode: newCode,
+            kcal: client['Ккал'],
+            protein: client['Белки'],
+            fat: client['Жиры'],
+            carbs: client['Углеводы'],
+            kbjuManual: client['КБЖУ_вручную'] === 'Да',
+            allowClientKbju: client['Разрешить_клиенту_КБЖУ'] === 'Да'
+          });
+          await loadTrainerData();
+          openClientById(client['ID_клиента']);
+          showToast(`Новый код доступа: ${newCode}`);
+        } catch (_) {
+          showToast('Не удалось обновить код');
+        }
       });
 
       document.getElementById('editCurrentClientBtn').addEventListener('click', () => {
@@ -2278,17 +2360,20 @@
         if (!client || !client['Код_доступа']) return;
         const url = new URL(window.location.href);
         url.searchParams.set('client', client['Код_доступа']);
-        navigator.clipboard?.writeText(url.toString());
-        showToast(`Ссылка скопирована (${client['Код_доступа']})`);
+        copyToClipboard(url.toString(), `Ссылка скопирована (${client['Код_доступа']})`);
       });
 
       document.getElementById('deleteCurrentClientBtn').addEventListener('click', async () => {
         if (!state.selectedClientId) return;
-        const res = await apiPost({ action: 'delete_client', id: state.selectedClientId });
-        if (res.status === 'ok') {
-          backToClientsList();
-          await loadTrainerData();
-          showToast('Клиент удалён');
+        try {
+          const res = await apiPost({ action: 'delete_client', id: state.selectedClientId, trainer: state.trainer.key });
+          if (res && (res.status === 'ok' || res.ok)) {
+            backToClientsList();
+            await loadTrainerData();
+            showToast('Клиент удалён');
+          }
+        } catch (_) {
+          showToast('Не удалось удалить клиента');
         }
       });
 
@@ -2317,8 +2402,7 @@
       });
 
       document.getElementById('copySummaryBtn').addEventListener('click', () => {
-        navigator.clipboard?.writeText(document.getElementById('ovSummaryText').value);
-        showToast('Сводка скопирована');
+        copyToClipboard(document.getElementById('ovSummaryText').value, 'Сводка скопирована');
       });
 
       // Multi-exercise builder by muscle group & program
@@ -2489,6 +2573,25 @@
       });
     }
 
+    function copyToClipboard(text, successMsg) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
     function resetClientForm() {
       document.getElementById('clientEditId').value = '';
       document.getElementById('clientForm').reset();
@@ -2526,7 +2629,7 @@
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" class="btn btn-secondary btn-sm copy-row-code" data-code="${escapeText(code)}">📋 Код</button>
-              <span class="btn btn-primary btn-sm">Открыть →</span>
+              <button type="button" class="btn btn-primary btn-sm open-row-btn" data-cid="${escapeText(c['ID_клиента'])}">Открыть →</button>
             </div>
           </div>
         `;
@@ -2537,8 +2640,7 @@
           e.stopPropagation();
           const code = btn.dataset.code;
           if (code && code !== '—') {
-            navigator.clipboard?.writeText(code);
-            showToast(`Код ${code} скопирован`);
+            copyToClipboard(code, `Код ${code} скопирован`);
           }
         });
       });
@@ -2898,7 +3000,7 @@
       const sel = document.getElementById('logClientSelect');
       const curVal = sel.value;
       sel.innerHTML = state.clients.map(c => `<option value="${escapeText(c['Имя'])}">${escapeText(c['Имя'])}</option>`).join('');
-      if (curVal) sel.value = curVal;
+      if (curVal && Array.from(sel.options).some(o => o.value === curVal)) sel.value = curVal;
       restoreLiveFormDraft();
       saveLiveFormDraft();
 
@@ -2948,7 +3050,7 @@
       const cur = nSel.value;
       nSel.innerHTML = '<option value="">Общая заметка</option>' +
         state.clients.map(c => `<option value="${escapeText(c['Имя'])}">${escapeText(c['Имя'])}</option>`).join('');
-      if (cur) nSel.value = cur;
+      if (cur && Array.from(nSel.options).some(o => o.value === cur)) nSel.value = cur;
 
       const tags = ['Все', 'Техника', 'Программа', 'Питание', 'Важно'];
       const tagBar = document.getElementById('noteTagFilterChips');
@@ -2993,7 +3095,7 @@
 
       container.querySelectorAll('.del-note-btn').forEach(b => {
         b.addEventListener('click', async () => {
-          await apiPost({ action: 'delete_note', id: b.dataset.nid });
+          await apiPost({ action: 'delete_note', id: b.dataset.nid, trainer: state.trainer.key });
           await loadTrainerData();
           showToast('Заметка удалена');
         });
@@ -3240,13 +3342,16 @@
         return;
       }
 
-      const savedTrainer = localStorage.getItem('trainerSession');
-      if (savedTrainer) {
+      const savedTrainerRaw = localStorage.getItem('trainerSession');
+      if (savedTrainerRaw) {
         try {
-          state.trainer = JSON.parse(savedTrainer);
-          await enterTrainerMode();
-          return;
-        } catch (e) {
+          const parsed = JSON.parse(savedTrainerRaw);
+          if (parsed && parsed.key) {
+            state.trainer = parsed;
+            await enterTrainerMode();
+            return;
+          }
+        } catch (_) {
           localStorage.removeItem('trainerSession');
         }
       }
