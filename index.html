@@ -937,6 +937,7 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="copyClientCodeBtn" class="btn btn-primary btn-sm" type="button">📋 Скопировать код</button>
+              <button id="editClientCodeManualBtn" class="btn btn-secondary btn-sm" type="button">✏️ Изменить код</button>
               <button id="regenClientCodeBtn" class="btn btn-secondary btn-sm" type="button">🎲 Новый код</button>
             </div>
           </div>
@@ -1564,7 +1565,7 @@
     }
 
     function normalizeCode(code) {
-      return (code || '').toString().trim().toUpperCase();
+      return (code || '').toString().trim().toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g, '');
     }
 
     function generateClientCode(name = '') {
@@ -2187,7 +2188,7 @@
       }
     }
 
-    // Clients list, access code lookup, and form
+    // Clients list, access code lookup, manual edit & form
     function initClientsSection() {
       const toggleBtn = document.getElementById('toggleClientFormBtn');
       const form = document.getElementById('clientForm');
@@ -2296,6 +2297,45 @@
         if (!client) return;
         const code = normalizeCode(client['Код_доступа']) || generateClientCode(client['Имя']);
         copyToClipboard(code, `Код ${code} скопирован`);
+      });
+
+      document.getElementById('editClientCodeManualBtn').addEventListener('click', async () => {
+        const client = state.clients.find(c => String(c['ID_клиента']) === String(state.selectedClientId));
+        if (!client) return;
+        const curCode = normalizeCode(client['Код_доступа'] || '');
+        const rawInput = prompt(`Введите новый код доступа для клиента «${client['Имя'] || ''}» (латиница/кириллица, цифры, «-» и «_»):`, curCode);
+        if (rawInput === null) return;
+
+        const newCode = normalizeCode(rawInput);
+        if (!newCode) {
+          showToast('Код не может быть пустым');
+          return;
+        }
+
+        try {
+          const res = await apiPost({
+            action: 'update_client_code',
+            trainer: state.trainer?.key || '',
+            clientId: client['ID_клиента'],
+            clientName: client['Имя'],
+            currentCode: curCode,
+            newCode
+          });
+          if (res && res.ok === false) {
+            showToast(res.error || 'Не удалось обновить код');
+            return;
+          }
+          const finalCode = normalizeCode(res?.accessCode || newCode);
+          client['Код_доступа'] = finalCode;
+          if (localStorage.getItem('clientCodeSession') === curCode) {
+            localStorage.setItem('clientCodeSession', finalCode);
+          }
+          renderClientDetail(client);
+          renderClientsList();
+          showToast(`Код обновлён: ${finalCode}`);
+        } catch (err) {
+          showToast(err?.message || 'Не удалось изменить код');
+        }
       });
 
       document.getElementById('regenClientCodeBtn').addEventListener('click', async () => {
