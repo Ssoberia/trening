@@ -1684,6 +1684,30 @@
       gymDraft: []
     };
 
+    function formatTrainingTime(raw) {
+      if (raw === undefined || raw === null) return '';
+      const str = String(raw).trim();
+      if (!str) return '';
+
+      // Already HH:MM or H:MM (optionally HH:MM:SS)
+      const hmMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      if (hmMatch) {
+        const hh = String(Math.min(23, Math.max(0, Number(hmMatch[1])))).padStart(2, '0');
+        const mm = String(Math.min(59, Math.max(0, Number(hmMatch[2])))).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      // Google Sheets serial date / ISO date string (e.g. 1899-12-30T14:38:08.000Z)
+      const dt = new Date(str);
+      if (!isNaN(dt.getTime())) {
+        const hh = String(dt.getHours()).padStart(2, '0');
+        const mm = String(dt.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      return str;
+    }
+
     function initTheme() {
       const tg = window.Telegram && window.Telegram.WebApp;
       if (tg) {
@@ -2258,7 +2282,7 @@
           const left = Number(c['Осталось_тренировок'] || 0);
           const done = Number(c['Завершено_тренировок'] || 0);
           const day = c['Ближайший_день'] || 'День не задан';
-          const time = c['Ближайшее_время'] || '';
+          const time = formatTrainingTime(c['Ближайшее_время']);
           const code = c['Код_доступа'] || '—';
           return `
             <div class="item-row">
@@ -2409,7 +2433,7 @@
         const sessionsLeft = Number(document.getElementById('cSessionsLeft').value || 0);
         const sessionsCompleted = Number(document.getElementById('cSessionsDone').value || 0);
         const nextDay = document.getElementById('cNextDay').value;
-        const nextTime = document.getElementById('cNextTime').value.trim();
+        const nextTime = formatTrainingTime(document.getElementById('cNextTime').value.trim());
         let accessCode = normalizeCode(document.getElementById('cAccessCode').value);
         if (!accessCode) {
           accessCode = existing && existing['Код_доступа'] ? normalizeCode(existing['Код_доступа']) : generateClientCode(name);
@@ -2537,7 +2561,7 @@
             sessionsCompleted: Number(client['Завершено_тренировок'] || 0),
             lastSessionDate: client['Дата_последней_тренировки'] || '',
             nextDay: client['Ближайший_день'] || 'Понедельник',
-            nextTime: client['Ближайшее_время'] || '',
+            nextTime: formatTrainingTime(client['Ближайшее_время'] || ''),
             accessCode: newCode,
             kcal: client['Ккал'],
             protein: client['Белки'],
@@ -2570,7 +2594,7 @@
         document.getElementById('cSessionsLeft').value = client['Осталось_тренировок'] ?? 8;
         document.getElementById('cSessionsDone').value = client['Завершено_тренировок'] ?? 0;
         document.getElementById('cNextDay').value = client['Ближайший_день'] || 'Понедельник';
-        document.getElementById('cNextTime').value = client['Ближайшее_время'] || '';
+        document.getElementById('cNextTime').value = formatTrainingTime(client['Ближайшее_время'] || '');
         document.getElementById('cAccessCode').value = client['Код_доступа'] || '';
       });
 
@@ -3083,7 +3107,6 @@
               return;
             }
             state.selectedReadyPrograms.add(gName);
-            // Automatically select all exercises from this program
             state.programs.filter(isTemplateRow).forEach((t, idx) => {
               if (getProgramGroupName(t) === gName) {
                 state.selectedBuilderIds.add(getCandidateKey(t, idx));
